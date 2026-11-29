@@ -1,0 +1,250 @@
+.advisor-dashboard {
+  min-height: 100vh;
+  background: #f4f7fb;
+  font-family: Arial, sans-serif;
+  color: #1e293b;
+}
+
+/* Header */
+
+.advisor-header {
+  background: white;
+  padding: 20px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.advisor-header h2 {
+  color: #2563eb;
+  margin: 0;
+}
+
+.advisor-header p {
+  color: #64748b;
+  margin: 5px 0 0;
+}
+
+.advisor-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: bold;
+}
+
+.advisor-avatar {
+  width: 40px;
+  height: 40px;
+  background: #2563eb;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Welcome */
+
+.advisor-welcome {
+  padding: 35px 6% 20px;
+}
+
+.advisor-welcome h1 {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.advisor-welcome p {
+  color: #64748b;
+}
+
+/* Statistics */
+
+.advisor-stats {
+  padding: 15px 6%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.advisor-stat-card {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.advisor-stat-card h3 {
+  color: #64748b;
+  font-size: 15px;
+}
+
+.advisor-stat-card h2 {
+  color: #2563eb;
+  font-size: 28px;
+}
+
+.advisor-stat-card p {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+/* Sections */
+
+.advisor-section {
+  padding: 25px 6%;
+}
+
+.advisor-section h2 {
+  margin-bottom: 20px;
+}
+
+/* Students Table */
+
+.advisor-table-wrapper {
+  overflow-x: auto;
+  background: white;
+  border-radius: 12px;
+}
+
+.advisor-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.advisor-table th,
+.advisor-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.advisor-table th {
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.advisor-status {
+  padding: 6px 12px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.advisor-status.risk {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.advisor-status.good {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Requests */
+
+.advisor-requests {
+  display: grid;
+  gap: 15px;
+}
+
+.advisor-request-card {
+  background: white;
+  padding: 18px;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.advisor-request-card h3 {
+  margin: 0 0 8px;
+}
+
+.advisor-request-card p {
+  margin: 0;
+  color: #64748b;
+}
+
+.advisor-request-card span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* Alerts */
+
+.advisor-alerts {
+  display: grid;
+  gap: 15px;
+}
+
+.advisor-alert {
+  padding: 18px;
+  border-radius: 10px;
+  background: white;
+  border-left: 5px solid;
+}
+
+.advisor-alert h3 {
+  margin: 0 0 8px;
+}
+
+.advisor-alert p {
+  margin: 0;
+  color: #64748b;
+}
+
+.advisor-alert.danger {
+  border-color: #dc2626;
+}
+
+.advisor-alert.warning {
+  border-color: #f59e0b;
+}
+
+/* Footer */
+
+.advisor-footer {
+  text-align: center;
+  padding: 25px;
+  color: #94a3b8;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+  .advisor-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .advisor-header {
+    padding: 15px;
+  }
+
+  .advisor-welcome {
+    padding: 25px 15px;
+  }
+
+  .advisor-welcome h1 {
+    font-size: 24px;
+  }
+
+  .advisor-stats {
+    grid-template-columns: 1fr;
+    padding: 15px;
+  }
+
+  .advisor-section {
+    padding: 20px 15px;
+  }
+
+  .advisor-request-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

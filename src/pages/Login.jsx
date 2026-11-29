@@ -2,47 +2,78 @@ import './Login.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Lock, Eye, EyeOff } from 'lucide-react';
+
 function Login() {
   const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
- const [email, setEmail] = useState('');
-const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
 
-const [errors, setErrors] = useState({});
-const [success, setSuccess] = useState('');
-function handleSubmit(e) {
-  e.preventDefault();
+  function handleSubmit(e) {
+    e.preventDefault();
 
-  const newErrors = {};
+    setErrors({});
 
-  if (!email.trim()) {
-    newErrors.email = 'Email is required';
-  }
+    const newErrors = {};
 
-  if (!password) {
-    newErrors.password = 'Password is required';
-  }
+    if (!email.trim()) {
+      newErrors.email = 'Email is required';
+    }
 
-  if (Object.keys(newErrors).length > 0) {
-    setErrors(newErrors);
-    return;
-  }
+    if (!password) {
+      newErrors.password = 'Password is required';
+    }
 
-  const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
 
-  if (!savedUser) {
-    setErrors({ email: 'Account not found. Please register first.' });
-    return;
-  }
+    let savedUser;
 
-  if (email !== savedUser.email || password !== savedUser.password) {
-    setErrors({ email: 'Invalid email or password.' });
-    return;
-  }
+    try {
+      savedUser = JSON.parse(
+        localStorage.getItem('user') || 'null'
+      );
+    } catch {
+      setErrors({ email: 'Invalid saved account data.' });
+      return;
+    }
 
-  setErrors({});
+    if (!savedUser) {
+      setErrors({
+        email: 'Account not found. Please register first.'
+      });
+      return;
+    }
+
+    if (
+      email.trim().toLowerCase() !==
+        String(savedUser.email || '').trim().toLowerCase() ||
+      password !== savedUser.password
+    ) {
+      setErrors({
+        email: 'Invalid email or password.'
+      });
+      return;
+    }
+
+    
+    localStorage.setItem('loggedInUser', JSON.stringify(savedUser));
+
+if (savedUser.role === 'Student') {
+  navigate('/student-dashboard');
+} else if (savedUser.role === 'Instructor') {
+  navigate('/instructor-dashboard');
+} else if (savedUser.role === 'Advisor') {
+  navigate('/advisor-dashboard');
+} else {
   navigate('/profile');
 }
+  }
+
   return (
     <div className="login-container">
 
@@ -60,33 +91,50 @@ function handleSubmit(e) {
 
         <h1>Welcome Back!</h1>
         <p className="subtitle">Login to your account</p>
-          {errors.email && (
-            <p className="error-message">{errors.email}</p>
-          )}
-        <form onSubmit={handleSubmit}>
-          <div className="input-group">
-            <span>✉</span>
-           <input
-            type="email"
-            placeholder="Email Address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          </div>
-         {errors.password && (
-         <p className="error-message">{errors.password}</p>
+
+        {errors.email && (
+          <p className="error-message">{errors.email}</p>
         )}
 
-            <div className="input-group">
+        <form onSubmit={handleSubmit}>
+
+          <div className="input-group">
+            <span>✉</span>
+
+            <input
+              type="email"
+              placeholder="Email Address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          {errors.password && (
+            <p className="error-message">
+              {errors.password}
+            </p>
+          )}
+
+          <div className="input-group">
             <div className="input-wrapper">
+
               <Lock size={19} />
-              <input type={showPassword ? 'text' : 'password'}
-                placeholder="Password" value={password}
-                onChange={(e) => setPassword(e.target.value)} />
-              <button type="button" className="password-toggle"
-                onClick={() => setShowPassword(!showPassword)}>
+
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+              >
                 {showPassword ? <Eye size={19} /> : <EyeOff size={19} />}
               </button>
+
             </div>
           </div>
 
@@ -102,9 +150,7 @@ function handleSubmit(e) {
           <button type="submit" className="login-button">
             Login
           </button>
-           {success && (
-           <p className="success-message">{success}</p>
-           )}
+
         </form>
 
         <div className="divider">

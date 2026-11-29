@@ -101,6 +101,7 @@ function handleSubmit(e) {
             <select value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="">Choose Account Type</option>
               <option value="Student">Student</option>
+              <option value="Instructor">Instructor</option>
               <option value="Advisor">Advisor</option>
             </select>
           </div>

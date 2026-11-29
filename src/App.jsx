@@ -1,19 +1,125 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route } from "react-router-dom";
 
-import Register from './pages/Register'
-import Login from './pages/Login'
-import Profile from './pages/Profile'
+import Navbar from "./components/layout/Navbar";
+import Footer from "./components/layout/Footer";
+
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Profile from "./pages/Profile";
+
+import StudentDashboard from "./pages/StudentDashboard";
+import InstructorDashboard from "./pages/InstructorDashboard";
+import AdvisorDashboard from "./pages/AdvisorDashboard";
+
+import CoursesList from "./pages/CoursesList";
+import CourseDetails from "./pages/CourseDetails";
+import GradesDisplay from "./pages/GradesDisplay";
+import AttendanceDisplay from "./pages/AttendanceDisplay";
+import AcademicProgress from "./pages/AcademicProgress";
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to="/register" replace />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/profile" element={<Profile />} />
-      <Route path="*" element={<h1>Page Not Found</h1>} />
-    </Routes>
-  )
+    <>
+      <Navbar />
+
+      <Routes>
+        {/* Public Pages */}
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        {/* Protected Pages */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Student Pages */}
+        <Route
+          path="/student-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["Student"]}>
+              <StudentDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/courses"
+          element={
+            <ProtectedRoute>
+              <CoursesList />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/courses/:courseId"
+          element={
+            <ProtectedRoute>
+              <CourseDetails />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/grades"
+          element={
+            <ProtectedRoute allowedRoles={["Student"]}>
+              <GradesDisplay />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute allowedRoles={["Student"]}>
+              <AttendanceDisplay />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/academic-progress"
+          element={
+            <ProtectedRoute allowedRoles={["Student", "Advisor"]}>
+              <AcademicProgress />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Instructor Pages */}
+        <Route
+          path="/instructor-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["Instructor"]}>
+              <InstructorDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Advisor Pages */}
+        <Route
+          path="/advisor-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["Advisor"]}>
+              <AdvisorDashboard />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+
+      <Footer />
+    </>
+  );
 }
 
-export default App
+export default App;
