@@ -1,0 +1,67 @@
+.update-record-container {
+  max-width: 650px;
+  margin: 30px auto;
+  padding: 30px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.update-record-container h1 {
+  color: #234b7a;
+  margin-bottom: 8px;
+}
+
+.update-record-container p {
+  color: #777;
+}
+
+.update-record-form {
+  margin-top: 25px;
+}
+
+.update-form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+}
+
+.update-form-group label {
+  margin-bottom: 8px;
+  font-weight: bold;
+  color: #333;
+}
+
+.update-form-group input {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+}
+
+.update-form-group input:focus {
+  border-color: #234b7a;
+}
+
+.update-record-btn {
+  width: 100%;
+  padding: 13px;
+  background: #234b7a;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.update-record-btn:hover {
+  background: #17375c;
+}
+
+.update-success-message {
+  color: green !important;
+  text-align: center;
+  margin-top: 15px;
+  font-weight: bold;
+}

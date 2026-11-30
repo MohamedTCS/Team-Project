@@ -1,0 +1,78 @@
+.delete-record-container {
+  max-width: 750px;
+  margin: 30px auto;
+  padding: 30px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.delete-record-container h1 {
+  color: #234b7a;
+  margin-bottom: 8px;
+}
+
+.delete-record-container > p {
+  color: #777;
+}
+
+.delete-course-list {
+  margin-top: 25px;
+}
+
+.delete-course-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 18px;
+  margin-bottom: 15px;
+  background: #f4f6f9;
+  border-radius: 10px;
+}
+
+.delete-course-item h3 {
+  margin: 0 0 6px;
+  color: #234b7a;
+}
+
+.delete-course-item p {
+  margin: 0;
+  color: #777;
+}
+
+.delete-record-btn {
+  padding: 10px 18px;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.delete-record-btn:hover {
+  background: #b52a37;
+}
+
+.delete-success-message {
+  color: green;
+  text-align: center;
+  font-weight: bold;
+  margin-top: 20px;
+}
+
+.no-courses {
+  text-align: center;
+  color: #777;
+  padding: 20px;
+}
+
+@media (max-width: 500px) {
+  .delete-record-container {
+    padding: 15px;
+  }
+
+  .delete-course-item {
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,100 @@
+.home-container {
+  min-height: 100vh;
+  background: #f4f7fb;
+  font-family: Arial, sans-serif;
+}
+
+.home-navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 8%;
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.home-navbar h2 {
+  color: #2563eb;
+}
+
+.home-nav-links {
+  display: flex;
+  gap: 20px;
+}
+
+.home-nav-links a {
+  text-decoration: none;
+  color: #333;
+  font-weight: bold;
+}
+
+.home-content {
+  min-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.home-content h1 {
+  max-width: 700px;
+  color: #1e293b;
+  font-size: 40px;
+}
+
+.home-content p {
+  max-width: 600px;
+  color: #64748b;
+  line-height: 1.8;
+  font-size: 17px;
+}
+
+.home-buttons {
+  display: flex;
+  gap: 15px;
+  margin-top: 25px;
+}
+
+.home-buttons a {
+  padding: 13px 25px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.home-login-btn {
+  background: #2563eb;
+  color: white;
+}
+
+.home-register-btn {
+  background: white;
+  color: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+@media (max-width: 600px) {
+  .home-navbar {
+    padding: 15px;
+  }
+
+  .home-navbar h2 {
+    font-size: 18px;
+  }
+
+  .home-content h1 {
+    font-size: 29px;
+  }
+
+  .home-buttons {
+    flex-direction: column;
+    width: 100%;
+    max-width: 250px;
+  }
+
+  .home-buttons a {
+    text-align: center;
+  }
+}
