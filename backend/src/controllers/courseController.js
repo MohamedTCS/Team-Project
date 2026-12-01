@@ -1,5 +1,10 @@
 import mongoose from "mongoose";
+import { ROLE } from "../constants/roles.js";
+import Attendance from "../models/Attendance.js";
 import Course from "../models/Course.js";
+import Enrollment from "../models/Enrollment.js";
+import Grade from "../models/Grade.js";
+import User from "../models/User.js";
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -67,6 +72,7 @@ function validateScheduleArray(value, errors) {
 function validateCoursePayload(body, { isUpdate = false } = {}) {
   const errors = [];
   const data = {};
+  const unsetFields = {};
 
   if (!isUpdate || body.name !== undefined) {
     if (typeof body.name !== "string" || body.name.trim().length < 2) {
@@ -124,19 +130,26 @@ function validateCoursePayload(body, { isUpdate = false } = {}) {
       } else if (body[field].trim() !== "") {
         data[field] = body[field].trim();
       } else if (isUpdate) {
-        data[field] = undefined;
+        unsetFields[field] = "";
       }
     }
   }
 
   if (body.instructorId !== undefined) {
     if (
+      isUpdate &&
+      (body.instructorId === null ||
+        (typeof body.instructorId === "string" &&
+          body.instructorId.trim() === ""))
+    ) {
+      unsetFields.instructorId = "";
+    } else if (
       typeof body.instructorId !== "string" ||
-      !mongoose.isValidObjectId(body.instructorId)
+      !mongoose.isValidObjectId(body.instructorId.trim())
     ) {
       errors.push("instructorId must be a valid MongoDB ObjectId.");
     } else {
-      data.instructorId = body.instructorId;
+      data.instructorId = body.instructorId.trim();
     }
   }
 
@@ -159,7 +172,21 @@ function validateCoursePayload(body, { isUpdate = false } = {}) {
     if (schedule !== undefined) data.schedule = schedule;
   }
 
-  return { errors, data };
+  return { errors, data, unsetFields };
+}
+
+async function validateActiveInstructor(instructorId) {
+  const instructorUser = await User.findById(instructorId);
+  if (!instructorUser) {
+    return { status: 404, message: "Instructor not found." };
+  }
+  if (instructorUser.role !== ROLE.INSTRUCTOR || !instructorUser.isActive) {
+    return {
+      status: 400,
+      message: "instructorId must reference an active Instructor account.",
+    };
+  }
+  return null;
 }
 
 function formatCourseResponse(course) {
@@ -266,6 +293,18 @@ export async function createCourse(req, res, next) {
       });
     }
 
+    if (data.instructorId) {
+      const instructorError = await validateActiveInstructor(data.instructorId);
+      if (instructorError) {
+        return res.status(instructorError.status).json({
+          status: "error",
+          message: instructorError.message,
+        });
+      }
+    } else if (req.user?._id && req.user.role === ROLE.INSTRUCTOR) {
+      data.instructorId = req.user._id;
+    }
+
     const existingCourse = await Course.findOne({ code: data.code });
     if (existingCourse) {
       return res.status(409).json({
@@ -302,7 +341,9 @@ export async function updateCourse(req, res, next) {
     }
 
     const body = req.body || {};
-    const { errors, data } = validateCoursePayload(body, { isUpdate: true });
+    const { errors, data, unsetFields } = validateCoursePayload(body, {
+      isUpdate: true,
+    });
 
     if (errors.length > 0) {
       return res.status(400).json({
@@ -312,11 +353,24 @@ export async function updateCourse(req, res, next) {
       });
     }
 
-    if (Object.keys(data).length === 0) {
+    if (
+      Object.keys(data).length === 0 &&
+      Object.keys(unsetFields).length === 0
+    ) {
       return res.status(400).json({
         status: "error",
         message: "At least one valid field is required to update.",
       });
+    }
+
+    if (data.instructorId) {
+      const instructorError = await validateActiveInstructor(data.instructorId);
+      if (instructorError) {
+        return res.status(instructorError.status).json({
+          status: "error",
+          message: instructorError.message,
+        });
+      }
     }
 
     if (data.code) {
@@ -332,11 +386,18 @@ export async function updateCourse(req, res, next) {
       }
     }
 
-    const updatedCourse = await Course.findByIdAndUpdate(
-      id,
-      { $set: data },
-      { new: true, runValidators: true }
-    );
+    const updateQuery = {};
+    if (Object.keys(data).length > 0) {
+      updateQuery.$set = data;
+    }
+    if (Object.keys(unsetFields).length > 0) {
+      updateQuery.$unset = unsetFields;
+    }
+
+    const updatedCourse = await Course.findByIdAndUpdate(id, updateQuery, {
+      new: true,
+      runValidators: true,
+    });
 
     if (!updatedCourse) {
       return res.status(404).json({
@@ -363,6 +424,28 @@ export async function deleteCourse(req, res, next) {
       return res.status(400).json({
         status: "error",
         message: "Invalid course ID.",
+      });
+    }
+
+    const existingCourse = await Course.findById(id);
+    if (!existingCourse) {
+      return res.status(404).json({
+        status: "error",
+        message: "Course not found.",
+      });
+    }
+
+    const [hasEnrollments, hasGrades, hasAttendance] = await Promise.all([
+      Enrollment.exists({ course: id }),
+      Grade.exists({ course: id }),
+      Attendance.exists({ course: id }),
+    ]);
+
+    if (hasEnrollments || hasGrades || hasAttendance) {
+      return res.status(409).json({
+        status: "error",
+        message:
+          "Cannot delete course with existing enrollments, grades, or attendance records.",
       });
     }
 

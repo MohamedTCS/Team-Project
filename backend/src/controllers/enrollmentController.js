@@ -215,7 +215,7 @@ export async function createEnrollment(req, res, next) {
     const existingEnrollment = await Enrollment.findOne({
       student: studentDoc._id,
       course: courseDoc._id,
-      semester: resolvedSemester,
+      semester: new RegExp(`^${escapeRegex(resolvedSemester)}$`, "i"),
     });
 
     if (existingEnrollment) {

@@ -65,6 +65,7 @@ const attendanceSchema = new mongoose.Schema(
 attendanceSchema.index({ enrollment: 1, date: 1 }, { unique: true });
 attendanceSchema.index({ student: 1, course: 1, semester: 1 });
 attendanceSchema.index({ course: 1, date: 1 });
+attendanceSchema.index({ student: 1, date: -1, createdAt: -1 });
 
 attendanceSchema.pre("validate", function normalizeAttendanceFields() {
   if (typeof this.notes === "string" && this.notes.trim() === "") {

@@ -107,6 +107,7 @@ const gradeSchema = new mongoose.Schema(
 
 gradeSchema.index({ student: 1, course: 1, semester: 1 }, { unique: true });
 gradeSchema.index({ course: 1, semester: 1 });
+gradeSchema.index({ student: 1, createdAt: -1 });
 
 // Always compute total and letter grade server-side from component scores.
 gradeSchema.pre("validate", function computeTotalAndGrade() {

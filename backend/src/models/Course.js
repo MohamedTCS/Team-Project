@@ -95,6 +95,9 @@ const courseSchema = new mongoose.Schema(
   }
 );
 
+courseSchema.index({ instructorId: 1 });
+courseSchema.index({ createdAt: -1 });
+
 courseSchema.pre("validate", function normalizeOptionalStrings() {
   for (const field of ["semester", "department", "category", "description"]) {
     if (typeof this[field] === "string" && this[field].trim() === "") {

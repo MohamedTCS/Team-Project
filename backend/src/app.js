@@ -78,10 +78,17 @@ app.use((err, req, res, _next) => {
   }
 
   if (err.code === 11000) {
-    const duplicateField = Object.keys(err.keyPattern || {})[0] || "field";
+    const duplicateFields = Object.keys(err.keyPattern || {});
+    const message =
+      duplicateFields.length === 1
+        ? `${duplicateFields[0]} is already registered.`
+        : duplicateFields.length > 1
+        ? `Duplicate record for ${duplicateFields.join(", ")}.`
+        : "Duplicate record already exists.";
+
     return res.status(409).json({
       status: "error",
-      message: `${duplicateField} is already registered.`,
+      message,
     });
   }
 

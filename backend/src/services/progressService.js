@@ -292,19 +292,32 @@ function sortEnrollmentsLatestFirst(enrollments) {
   });
 }
 
+async function fetchGradesAndAttendanceForEnrollments(enrollments) {
+  if (enrollments.length === 0) {
+    return { grades: [], attendanceRecords: [] };
+  }
+
+  const enrollmentIds = enrollments.map((enrollment) => enrollment._id);
+  const [grades, attendanceRecords] = await Promise.all([
+    Grade.find({ enrollment: { $in: enrollmentIds } }),
+    Attendance.find({ enrollment: { $in: enrollmentIds } }),
+  ]);
+
+  return { grades, attendanceRecords };
+}
+
 async function fetchStudentAcademicRecords(studentId, semester) {
   const filter = { student: studentId };
   if (semester) {
     filter.semester = new RegExp(`^${escapeRegex(semester)}$`, "i");
   }
 
-  const [enrollments, grades, attendanceRecords] = await Promise.all([
-    Enrollment.find(filter)
-      .populate("course", "name code instructor creditHours semester")
-      .sort({ enrolledAt: -1, createdAt: -1 }),
-    Grade.find(filter),
-    Attendance.find(filter),
-  ]);
+  const enrollments = await Enrollment.find(filter)
+    .populate("course", "name code instructor creditHours semester")
+    .sort({ enrolledAt: -1, createdAt: -1 });
+
+  const { grades, attendanceRecords } =
+    await fetchGradesAndAttendanceForEnrollments(enrollments);
 
   return { enrollments, grades, attendanceRecords };
 }
@@ -526,14 +539,13 @@ export async function getAdvisorProgressOverview({ semester } = {}) {
     );
   }
 
-  const [enrollments, grades, attendanceRecords] = await Promise.all([
-    Enrollment.find(recordFilter).populate(
-      "course",
-      "name code instructor creditHours semester"
-    ),
-    Grade.find(recordFilter),
-    Attendance.find(recordFilter),
-  ]);
+  const enrollments = await Enrollment.find(recordFilter).populate(
+    "course",
+    "name code instructor creditHours semester"
+  );
+
+  const { grades, attendanceRecords } =
+    await fetchGradesAndAttendanceForEnrollments(enrollments);
 
   const data = computeAdvisorOverviewData({
     activeStudents,

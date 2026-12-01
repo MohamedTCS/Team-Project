@@ -150,6 +150,8 @@ alertSchema.index(
 alertSchema.index({ student: 1, status: 1 });
 alertSchema.index({ status: 1, severity: 1 });
 alertSchema.index({ assignedAdvisor: 1, status: 1 });
+alertSchema.index({ student: 1, createdAt: -1 });
+alertSchema.index({ createdAt: -1 });
 
 alertSchema.pre("validate", function normalizeOptionalStrings() {
   if (typeof this.advisorNotes === "string" && this.advisorNotes.trim() === "") {

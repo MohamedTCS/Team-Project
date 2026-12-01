@@ -91,6 +91,7 @@ userSchema.index(
     partialFilterExpression: { studentId: { $type: "string" } },
   }
 );
+userSchema.index({ role: 1, isActive: 1, fullName: 1 });
 
 // Normalize empty optional strings to undefined so they are omitted when not provided.
 userSchema.pre("validate", function normalizeOptionalFields() {

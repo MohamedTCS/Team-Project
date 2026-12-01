@@ -2,7 +2,17 @@ import { getRiskThresholds } from "../config/riskThresholds.js";
 import { ROLE } from "../constants/roles.js";
 import Alert, { ACTIVE_ALERT_STATUSES } from "../models/Alert.js";
 import User from "../models/User.js";
+import { escapeRegex } from "../utils/courseAccess.js";
 import { getStudentProgress } from "./progressService.js";
+
+function normalizeEvaluationSemester(semester) {
+  if (typeof semester !== "string") return undefined;
+  const trimmed = semester.trim();
+  if (trimmed === "" || trimmed.toLowerCase() === "all") {
+    return undefined;
+  }
+  return trimmed;
+}
 
 function buildAlertCopy(riskType, reasons, metrics, thresholds) {
   const details = [];
@@ -193,16 +203,17 @@ async function updateActiveAlertInPlace(activeAlert, assessment, now) {
 
 async function syncStudentAlert({ studentId, semesterKey, assessment }) {
   const now = new Date();
+  const semesterMatcher = new RegExp(`^${escapeRegex(semesterKey)}$`, "i");
 
   const activeAlert = await Alert.findOne({
     student: studentId,
-    semester: semesterKey,
+    semester: semesterMatcher,
     status: { $in: ACTIVE_ALERT_STATUSES },
   });
 
   const suppressedDismissed = await Alert.findOne({
     student: studentId,
-    semester: semesterKey,
+    semester: semesterMatcher,
     status: "dismissed",
     suppressedUntilCleared: true,
   }).sort({ updatedAt: -1 });
@@ -278,7 +289,7 @@ async function syncStudentAlert({ studentId, semesterKey, assessment }) {
     if (error.code === 11000) {
       const concurrentActive = await Alert.findOne({
         student: studentId,
-        semester: semesterKey,
+        semester: semesterMatcher,
         status: { $in: ACTIVE_ALERT_STATUSES },
       });
       if (concurrentActive) {
@@ -299,7 +310,10 @@ export async function evaluateStudentRisk(
   { semester, persist = true } = {}
 ) {
   const thresholds = getRiskThresholds();
-  const progressResult = await getStudentProgress(studentId, { semester });
+  const normalizedSemester = normalizeEvaluationSemester(semester);
+  const progressResult = await getStudentProgress(studentId, {
+    semester: normalizedSemester,
+  });
 
   if (progressResult.error) {
     return { error: progressResult.error };
@@ -340,10 +354,7 @@ export async function evaluateStudentRisk(
 
 export async function evaluateAllStudentsRisk({ semester, persist = true } = {}) {
   const thresholds = getRiskThresholds();
-  const normalizedSemester =
-    typeof semester === "string" && semester.trim() !== ""
-      ? semester.trim()
-      : "All";
+  const normalizedSemester = normalizeEvaluationSemester(semester) || "All";
 
   const activeStudents = await User.find({
     role: ROLE.STUDENT,
@@ -398,8 +409,10 @@ export async function evaluateAllStudentsRisk({ semester, persist = true } = {})
 
 export async function getAdvisorRiskSummary({ semester } = {}) {
   const filter = {};
+  let semesterLabel = "All";
   if (typeof semester === "string" && semester.trim() !== "") {
-    filter.semester = semester.trim();
+    semesterLabel = semester.trim();
+    filter.semester = new RegExp(`^${escapeRegex(semesterLabel)}$`, "i");
   }
 
   const alerts = await Alert.find(filter)
@@ -436,7 +449,7 @@ export async function getAdvisorRiskSummary({ semester } = {}) {
 
   return {
     data: {
-      semester: filter.semester || "All",
+      semester: semesterLabel,
       studentsAtRisk: atRiskStudentIds.size,
       totalAlerts: alerts.length,
       statusCounts,

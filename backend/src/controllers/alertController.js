@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { ROLE } from "../constants/roles.js";
 import Alert, {
+  ACTIVE_ALERT_STATUSES,
   ALERT_SEVERITIES,
   ALERT_STATUSES,
   RISK_TYPES,
@@ -356,6 +357,29 @@ export async function updateAlert(req, res, next) {
         });
       }
 
+      if (
+        ACTIVE_ALERT_STATUSES.includes(body.status) &&
+        !ACTIVE_ALERT_STATUSES.includes(existingAlert.status)
+      ) {
+        const conflictingActive = await Alert.exists({
+          _id: { $ne: existingAlert._id },
+          student: existingAlert.student,
+          semester: new RegExp(
+            `^${escapeRegex(String(existingAlert.semester || "").trim())}$`,
+            "i"
+          ),
+          status: { $in: ACTIVE_ALERT_STATUSES },
+        });
+
+        if (conflictingActive) {
+          return res.status(409).json({
+            status: "error",
+            message:
+              "An active alert already exists for this student and semester.",
+          });
+        }
+      }
+
       setUpdate.status = body.status;
 
       if (body.status === "dismissed") {
@@ -485,6 +509,13 @@ export async function updateAlert(req, res, next) {
       alert: formatAlertResponse(updated),
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        status: "error",
+        message:
+          "An active alert already exists for this student and semester.",
+      });
+    }
     return next(error);
   }
 }
