@@ -108,3 +108,39 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+
+/* Global User-Friendly Feedback & Validation Styles */
+.ui-feedback-error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.ui-feedback-success {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.ui-field-error {
+  color: #dc2626;
+  font-size: 0.84rem;
+  margin: 4px 0 8px;
+  text-align: left;
+}
+
+.ui-input-invalid {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+}

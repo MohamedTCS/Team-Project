@@ -1,73 +1,74 @@
-import { useNavigate } from 'react-router-dom';
-import './InstructorDashboard.css';
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import CourseManagementSection from "../components/crud/CourseManagementSection";
+import GradeManagementSection from "../components/crud/GradeManagementSection";
+import AttendanceManagementSection from "../components/crud/AttendanceManagementSection";
+import { apiRequest } from "../services/api";
+import { getStoredUser } from "../utils/auth";
+import "./InstructorDashboard.css";
 
 function InstructorDashboard() {
   const navigate = useNavigate();
+  const storedUser = getStoredUser();
 
-  const instructor = {
-    name: 'Dr. Ahmed',
-    coursesCount: 4,
-    studentsCount: 120,
-    averageRating: 4.5,
-    pendingReviews: 8
-  };
+  const instructorName = storedUser?.fullName || "Instructor";
+  const [courses, setCourses] = useState([]);
+  const [grades, setGrades] = useState([]);
+  const [enrollments, setEnrollments] = useState([]);
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const courses = [
-    {
-      id: 1,
-      name: 'Database Systems',
-      code: 'CS301',
-      students: 35,
-      progress: 85
-    },
-    {
-      id: 2,
-      name: 'Web Development',
-      code: 'CS302',
-      students: 40,
-      progress: 70
-    },
-    {
-      id: 3,
-      name: 'Data Structures',
-      code: 'CS303',
-      students: 25,
-      progress: 60
-    },
-    {
-      id: 4,
-      name: 'Software Engineering',
-      code: 'CS304',
-      students: 20,
-      progress: 75
+  const fetchInstructorData = useCallback(async () => {
+    const [coursesData, gradesData, enrollmentsData, attendanceData] =
+      await Promise.all([
+        apiRequest("/api/courses"),
+        apiRequest("/api/grades"),
+        apiRequest("/api/enrollments"),
+        apiRequest("/api/attendance"),
+      ]);
+
+    setCourses(coursesData?.courses || []);
+    setGrades(gradesData?.grades || []);
+    setEnrollments(enrollmentsData?.enrollments || []);
+    setAttendanceRecords(
+      attendanceData?.records || attendanceData?.attendance || []
+    );
+    setError("");
+  }, []);
+
+  const loadInstructorData = useCallback(async () => {
+    try {
+      await fetchInstructorData();
+    } catch (err) {
+      setError(err.message || "Failed to load instructor dashboard data.");
+    } finally {
+      setLoading(false);
     }
-  ];
+  }, [fetchInstructorData]);
 
-  const students = [
-    { id: 1, name: 'Mohamed Ali', course: 'Database Systems', grade: 'A' },
-    { id: 2, name: 'Omar Hassan', course: 'Web Development', grade: 'B+' },
-    { id: 3, name: 'Ali Ahmed', course: 'Data Structures', grade: 'B' },
-    { id: 4, name: 'Youssef Samir', course: 'Software Engineering', grade: 'A-' }
-  ];
+  useEffect(() => {
+    let active = true;
+    fetchInstructorData()
+      .catch((err) => {
+        if (active) {
+          setError(err.message || "Failed to load instructor dashboard data.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchInstructorData]);
 
-  const alerts = [
-    {
-      id: 1,
-      title: 'Pending Reviews',
-      message: 'You have 8 student reviews waiting for feedback.',
-      type: 'warning'
-    },
-    {
-      id: 2,
-      title: 'Course Progress',
-      message: 'Database Systems is progressing well.',
-      type: 'success'
-    }
-  ];
+  const uniqueStudents = new Set(
+    grades.map((g) => g.student?.id || g.student).filter(Boolean)
+  ).size;
 
   return (
     <div className="instructor-dashboard">
-
       <header className="instructor-header">
         <div>
           <h2>Academic Progress</h2>
@@ -75,132 +76,119 @@ function InstructorDashboard() {
         </div>
 
         <div className="instructor-info">
-          <div className="instructor-avatar">A</div>
-          <span>{instructor.name}</span>
+          <div className="instructor-avatar">
+            {instructorName.charAt(0).toUpperCase()}
+          </div>
+          <span>{instructorName}</span>
         </div>
       </header>
 
       <section className="instructor-welcome">
-        <h1>Welcome back, {instructor.name}!</h1>
+        <h1>Welcome back, {instructorName}!</h1>
         <p>Manage your courses and monitor your students' performance.</p>
       </section>
 
-      <section className="instructor-stats">
+      {loading && <p style={{ textAlign: "center" }}>Loading dashboard...</p>}
 
-        <div className="instructor-stat-card">
-          <h3>My Courses</h3>
-          <h2>{instructor.coursesCount}</h2>
-          <p>Active Courses</p>
+      {error && (
+        <div
+          style={{
+            margin: "16px 0",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            background: "#fee2e2",
+            color: "#991b1b",
+          }}
+        >
+          {error}
         </div>
+      )}
 
-        <div className="instructor-stat-card">
-          <h3>Total Students</h3>
-          <h2>{instructor.studentsCount}</h2>
-          <p>Enrolled Students</p>
-        </div>
-
-        <div className="instructor-stat-card">
-          <h3>Average Rating</h3>
-          <h2>{instructor.averageRating}/5</h2>
-          <p>Student Feedback</p>
-        </div>
-
-        <div className="instructor-stat-card">
-          <h3>Pending Reviews</h3>
-          <h2>{instructor.pendingReviews}</h2>
-          <p>Need Your Attention</p>
-        </div>
-
-      </section>
-
-      <section className="instructor-section">
-        <h2>My Courses</h2>
-
-        <div className="instructor-courses-grid">
-          {courses.map((course) => (
-            <div className="instructor-course-card" key={course.id}>
-              <span className="instructor-course-code">
-                {course.code}
-              </span>
-
-              <h3>{course.name}</h3>
-
-              <p>Students: {course.students}</p>
-
-              <div className="instructor-progress-info">
-                <span>Course Progress</span>
-                <span>{course.progress}%</span>
-              </div>
-
-              <div className="instructor-progress-bar">
-                <div
-                  className="instructor-progress-fill"
-                  style={{ width: `${course.progress}%` }}
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => navigate(`/courses/${course.id}`)}
-              >
-                View Details
-              </button>
-
+      {!loading && !error && (
+        <>
+          <section className="instructor-stats">
+            <div className="instructor-stat-card">
+              <h3>Courses</h3>
+              <h2>{courses.length}</h2>
+              <p>Available Courses</p>
             </div>
-          ))}
-        </div>
-      </section>
 
-      <section className="instructor-section">
-        <h2>Student Performance</h2>
+            <div className="instructor-stat-card">
+              <h3>Graded Students</h3>
+              <h2>{uniqueStudents}</h2>
+              <p>With Recorded Grades</p>
+            </div>
 
-        <div className="instructor-table-wrapper">
-          <table className="instructor-table">
-            <thead>
-              <tr>
-                <th>Student Name</th>
-                <th>Course</th>
-                <th>Grade</th>
-              </tr>
-            </thead>
+            <div className="instructor-stat-card">
+              <h3>Grade Records</h3>
+              <h2>{grades.length}</h2>
+              <p>Total Submissions</p>
+            </div>
 
-            <tbody>
-              {students.map((student) => (
-                <tr key={student.id}>
-                  <td>{student.name}</td>
-                  <td>{student.course}</td>
-                  <td>
-                    <span className="instructor-grade">
-                      {student.grade}
+            <div className="instructor-stat-card">
+              <h3>Attendance</h3>
+              <h2>{attendanceRecords.length}</h2>
+              <p>Recorded Sessions</p>
+            </div>
+          </section>
+
+          <section className="instructor-section">
+            <h2>Courses</h2>
+
+            {courses.length === 0 ? (
+              <p>No courses found.</p>
+            ) : (
+              <div className="instructor-courses-grid">
+                {courses.map((course) => (
+                  <div className="instructor-course-card" key={course.id}>
+                    <span className="instructor-course-code">
+                      {course.code}
                     </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                    <h3>{course.name}</h3>
+                    <p>Credit Hours: {course.creditHours}</p>
+                    <p>Instructor: {course.instructor}</p>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/courses/${course.id}`)}
+                    >
+                      View Details
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="instructor-section">
+            <h2>Grades Management</h2>
+            <GradeManagementSection
+              grades={grades}
+              enrollments={enrollments}
+              onRefresh={loadInstructorData}
+            />
+          </section>
+
+          <section className="instructor-section">
+            <h2>Attendance Management</h2>
+            <AttendanceManagementSection
+              attendanceRecords={attendanceRecords}
+              enrollments={enrollments}
+              courses={courses}
+              onRefresh={loadInstructorData}
+            />
+          </section>
+        </>
+      )}
 
       <section className="instructor-section">
-        <h2>Academic Alerts</h2>
-
-        <div className="instructor-alerts">
-          {alerts.map((alert) => (
-            <div
-              className={`instructor-alert ${alert.type}`}
-              key={alert.id}
-            >
-              <h3>{alert.title}</h3>
-              <p>{alert.message}</p>
-            </div>
-          ))}
-        </div>
+        <h2>Course Management</h2>
+        <CourseManagementSection />
       </section>
 
       <footer className="instructor-footer">
         Academic Progress System © 2026
       </footer>
-
     </div>
   );
 }

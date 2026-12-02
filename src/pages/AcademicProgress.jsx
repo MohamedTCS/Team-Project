@@ -1,22 +1,67 @@
-import React from "react";
+import { useState, useEffect } from "react";
+import { apiRequest } from "../services/api";
+import { getStoredUser, normalizeRole } from "../utils/auth";
 import "./AcademicProgress.css";
 
 function AcademicProgress() {
-  const progress = {
-    gpa: 3.25,
-    completedHours: 75,
-    totalHours: 132,
-    completedCourses: 25,
-    totalCourses: 44
-  };
+  const user = getStoredUser();
+  const role = normalizeRole(user?.role);
 
-  const hoursPercentage = (
-    (progress.completedHours / progress.totalHours) * 100
-  ).toFixed(1);
+  const [progress, setProgress] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const coursesPercentage = (
-    (progress.completedCourses / progress.totalCourses) * 100
-  ).toFixed(1);
+  useEffect(() => {
+    let active = true;
+    const endpoint =
+      role === "Advisor" ? "/api/progress/overview" : "/api/progress/me";
+
+    apiRequest(endpoint)
+      .then((data) => {
+        if (!active) return;
+        if (role === "Advisor") {
+          setProgress({
+            isOverview: true,
+            gpa: data?.averageGpa ?? 0,
+            averageProgress: data?.averageProgress ?? 0,
+            totalStudents: data?.totalStudents ?? data?.students?.length ?? 0,
+            atRiskStudents: 0,
+            degreeProgress: null,
+          });
+        } else {
+          const summary = data?.summary || {};
+          setProgress({
+            isOverview: false,
+            gpa: summary.gpa ?? 0,
+            completedHours: summary.completedCreditHours ?? 0,
+            totalHours: summary.totalCreditHours ?? 0,
+            completedCourses: summary.completedCourses ?? 0,
+            totalCourses: summary.totalEnrolledCourses ?? 0,
+            enrollmentProgress: summary.enrollmentProgress ?? 0,
+            averageCourseProgress: summary.averageCourseProgress ?? 0,
+            attendanceRate: data?.summary?.attendance?.attendanceRate ?? 0,
+            degreeProgress: data?.degreeProgress ?? null,
+          });
+        }
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || "Failed to load academic progress.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [role]);
+
+  const coursesPercentage =
+    progress && !progress.isOverview && progress.totalCourses > 0
+      ? ((progress.completedCourses / progress.totalCourses) * 100).toFixed(1)
+      : "0.0";
 
   return (
     <div className="academic-progress-page">
@@ -25,70 +70,147 @@ function AcademicProgress() {
         <p>Track your academic performance and study progress</p>
       </div>
 
-      <div className="progress-summary">
-        <div className="progress-card">
-          <h3>Current GPA</h3>
-          <h2>{progress.gpa} / 4.0</h2>
+      {loading && (
+        <p style={{ textAlign: "center" }}>Loading academic progress...</p>
+      )}
+
+      {error && (
+        <div
+          style={{
+            maxWidth: "800px",
+            margin: "0 auto 20px",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            background: "#fee2e2",
+            color: "#991b1b",
+            textAlign: "center",
+          }}
+        >
+          {error}
         </div>
+      )}
 
-        <div className="progress-card">
-          <h3>Completed Hours</h3>
-          <h2>{progress.completedHours}</h2>
-        </div>
+      {!loading && !error && progress && (
+        <>
+          <div className="progress-summary">
+            <div className="progress-card">
+              <h3>{progress.isOverview ? "Average GPA" : "Current GPA"}</h3>
+              <h2>{progress.gpa} / 4.0</h2>
+            </div>
 
-        <div className="progress-card">
-          <h3>Completed Courses</h3>
-          <h2>{progress.completedCourses}</h2>
-        </div>
-      </div>
+            <div className="progress-card">
+              <h3>
+                {progress.isOverview ? "Average Progress" : "Completed Hours"}
+              </h3>
+              <h2>
+                {progress.isOverview
+                  ? `${progress.averageProgress}%`
+                  : progress.completedHours}
+              </h2>
+            </div>
 
-      <div className="progress-details">
-        <h2>Degree Completion</h2>
-
-        <div className="progress-item">
-          <div className="progress-label">
-            <span>Credit Hours</span>
-            <strong>
-              {progress.completedHours} / {progress.totalHours}
-            </strong>
+            <div className="progress-card">
+              <h3>
+                {progress.isOverview ? "Total Students" : "Completed Courses"}
+              </h3>
+              <h2>
+                {progress.isOverview
+                  ? progress.totalStudents
+                  : progress.completedCourses}
+              </h2>
+            </div>
           </div>
 
-          <div className="progress-bar">
-            <div
-              className="progress-fill"
-              style={{ width: `${hoursPercentage}%` }}
-            ></div>
+          {!progress.isOverview && (
+            <div className="progress-details">
+              <h2>Current Enrollment Progress</h2>
+
+              {progress.totalCourses === 0 ? (
+                <p style={{ color: "#64748b" }}>
+                  No enrolled courses found yet. Once you are enrolled in
+                  courses, your credit hours, course progress, and GPA will
+                  appear here.
+                </p>
+              ) : (
+                <>
+                  <div className="progress-item">
+                    <div className="progress-label">
+                      <span>Enrolled Credit Hours Completed</span>
+                      <strong>
+                        {progress.completedHours} / {progress.totalHours}
+                      </strong>
+                    </div>
+
+                    <div className="progress-bar">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${progress.enrollmentProgress}%` }}
+                      ></div>
+                    </div>
+
+                    <p>
+                      {progress.enrollmentProgress}% Completed (Average Course
+                      Progress: {progress.averageCourseProgress}% | Attendance:{" "}
+                      {progress.attendanceRate}%)
+                    </p>
+                  </div>
+
+                  <div className="progress-item">
+                    <div className="progress-label">
+                      <span>Enrolled Courses Completed</span>
+                      <strong>
+                        {progress.completedCourses} / {progress.totalCourses}
+                      </strong>
+                    </div>
+
+                    <div className="progress-bar">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${coursesPercentage}%` }}
+                      ></div>
+                    </div>
+
+                    <p>{coursesPercentage}% Completed</p>
+                  </div>
+                </>
+              )}
+
+              {progress.degreeProgress === null && (
+                <div
+                  style={{
+                    marginTop: "16px",
+                    padding: "12px 16px",
+                    borderRadius: "8px",
+                    background: "#fef3c7",
+                    color: "#92400e",
+                  }}
+                >
+                  <strong>Degree Completion Rules Unavailable:</strong> The
+                  backend currently provides enrollment-level progress metrics
+                  only (<code>degreeProgress: null</code>). Overall degree
+                  credit targets are not configured in the backend.
+                </div>
+              )}
+            </div>
+          )}
+
+          {progress.isOverview && progress.totalStudents === 0 && (
+            <div className="progress-details">
+              <p style={{ color: "#64748b" }}>
+                No student progress records are available yet.
+              </p>
+            </div>
+          )}
+
+          <div className="progress-message">
+            <h2>Keep Going!</h2>
+            <p>
+              Track your enrolled courses, grades, and attendance from the
+              navigation bar to stay on top of your academic goals.
+            </p>
           </div>
-
-          <p>{hoursPercentage}% Completed</p>
-        </div>
-
-        <div className="progress-item">
-          <div className="progress-label">
-            <span>Courses</span>
-            <strong>
-              {progress.completedCourses} / {progress.totalCourses}
-            </strong>
-          </div>
-
-          <div className="progress-bar">
-            <div
-              className="progress-fill"
-              style={{ width: `${coursesPercentage}%` }}
-            ></div>
-          </div>
-
-          <p>{coursesPercentage}% Completed</p>
-        </div>
-      </div>
-
-      <div className="progress-message">
-        <h2>Keep Going!</h2>
-        <p>
-          You are making progress toward completing your degree.
-          Keep working hard to achieve your academic goals.
-        </p>
-      </div>
+        </>
+      )}
     </div>
   );
 }

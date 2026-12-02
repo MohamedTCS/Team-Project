@@ -1,44 +1,101 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';import './Register.css';
-import { User, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import "./Register.css";
+import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { apiRequest } from "../services/api";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Register() {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState('');
+  const navigate = useNavigate();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-function handleSubmit(e) {
-  e.preventDefault();
-  setError('');
-  setSuccess('');
+  const clearFieldError = (field) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
-  if (!fullName || !email || !password || !confirmPassword || !role) {
-    setError('Please fill in all fields.');
-  } else if (!email.includes('@')) {
-    setError('Please enter a valid email address.');
-  } else if (password.length < 6) {
-    setError('Password must be at least 6 characters.');
-  } else if (password !== confirmPassword) {
-    setError('Passwords do not match.');
-  } else {
-    const user = {
-      fullName,
-      email,
-      password,
-      role
-    };
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
 
-    localStorage.setItem('user', JSON.stringify(user));
+    const nextFieldErrors = {};
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
 
-    setSuccess('Account created successfully!');
+    if (!trimmedName) {
+      nextFieldErrors.fullName = "Please enter your full name.";
+    } else if (trimmedName.length < 2) {
+      nextFieldErrors.fullName = "Full name must be at least 2 characters.";
+    }
+
+    if (!trimmedEmail) {
+      nextFieldErrors.email = "Please enter your email address.";
+    } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+      nextFieldErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!password) {
+      nextFieldErrors.password = "Please enter a password.";
+    } else if (password.length < 6) {
+      nextFieldErrors.password = "Password must be at least 6 characters.";
+    }
+
+    if (!confirmPassword) {
+      nextFieldErrors.confirmPassword = "Please confirm your password.";
+    } else if (password && password !== confirmPassword) {
+      nextFieldErrors.confirmPassword = "Passwords do not match.";
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setError("Please complete all required fields correctly.");
+      return;
+    }
+
+    setFieldErrors({});
+    setSubmitting(true);
+    try {
+      await apiRequest("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          fullName: trimmedName,
+          email: trimmedEmail,
+          password,
+          confirmPassword,
+          role: "Student",
+        }),
+      });
+
+      setSuccess(
+        "Student account created successfully! Redirecting to login..."
+      );
+      setTimeout(() => navigate("/login"), 1200);
+    } catch (err) {
+      if (err.status === 409) {
+        setFieldErrors({ email: "This email address is already registered." });
+      }
+      setError(
+        err.message || "Unable to create your account. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
-}
 
   return (
     <div className="portal-container">
@@ -51,68 +108,132 @@ function handleSubmit(e) {
         <h1>Create Account</h1>
         <p className="subtitle">Join our community</p>
 
-        {error && <p className="error-msg">{error}</p>}
-        {success && <p className="success-msg">{success}</p>}
+        {error && <p className="error-msg ui-feedback-error">{error}</p>}
+        {success && <p className="success-msg ui-feedback-success">{success}</p>}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="input-group">
-            <div className="input-wrapper">
+            <div
+              className={`input-wrapper ${
+                fieldErrors.fullName ? "ui-input-invalid" : ""
+              }`}
+            >
               <User size={19} />
-              <input placeholder="Full Name" value={fullName}
-                onChange={(e) => setFullName(e.target.value)} />
+              <input
+                placeholder="Full Name"
+                value={fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  clearFieldError("fullName");
+                }}
+                disabled={submitting}
+              />
             </div>
+            {fieldErrors.fullName && (
+              <p className="ui-field-error">{fieldErrors.fullName}</p>
+            )}
           </div>
 
           <div className="input-group">
-            <div className="input-wrapper">
+            <div
+              className={`input-wrapper ${
+                fieldErrors.email ? "ui-input-invalid" : ""
+              }`}
+            >
               <Mail size={19} />
-              <input type="email" placeholder="Email Address" value={email}
-                onChange={(e) => setEmail(e.target.value)} />
+              <input
+                type="email"
+                placeholder="Email Address"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError("email");
+                }}
+                disabled={submitting}
+              />
             </div>
+            {fieldErrors.email && (
+              <p className="ui-field-error">{fieldErrors.email}</p>
+            )}
           </div>
 
           <div className="input-group">
-            <div className="input-wrapper">
+            <div
+              className={`input-wrapper ${
+                fieldErrors.password ? "ui-input-invalid" : ""
+              }`}
+            >
               <Lock size={19} />
-              <input type={showPassword ? 'text' : 'password'}
-                placeholder="Password" value={password}
-                onChange={(e) => setPassword(e.target.value)} />
-              <button type="button" className="password-toggle"
-                onClick={() => setShowPassword(!showPassword)}>
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearFieldError("password");
+                }}
+                disabled={submitting}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+              >
                 {showPassword ? <Eye size={19} /> : <EyeOff size={19} />}
               </button>
             </div>
+            {fieldErrors.password && (
+              <p className="ui-field-error">{fieldErrors.password}</p>
+            )}
           </div>
 
           <div className="input-group">
-            <div className="input-wrapper">
+            <div
+              className={`input-wrapper ${
+                fieldErrors.confirmPassword ? "ui-input-invalid" : ""
+              }`}
+            >
               <Lock size={19} />
-              <input type={showConfirm ? 'text' : 'password'}
-                placeholder="Confirm Password" value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)} />
-              <button type="button" className="password-toggle"
-                onClick={() => setShowConfirm(!showConfirm)}>
+              <input
+                type={showConfirm ? "text" : "password"}
+                placeholder="Confirm Password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  clearFieldError("confirmPassword");
+                }}
+                disabled={submitting}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowConfirm(!showConfirm)}
+              >
                 {showConfirm ? <Eye size={19} /> : <EyeOff size={19} />}
               </button>
             </div>
+            {fieldErrors.confirmPassword && (
+              <p className="ui-field-error">{fieldErrors.confirmPassword}</p>
+            )}
           </div>
 
           <div className="input-group">
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="">Choose Account Type</option>
-              <option value="Student">Student</option>
-              <option value="Instructor">Instructor</option>
-              <option value="Advisor">Advisor</option>
+            <select value="Student" disabled aria-label="Account Type">
+              <option value="Student">
+                Student Account (Public Registration)
+              </option>
             </select>
           </div>
 
-          <button type="submit" className="register-btn">Register</button>
+          <button type="submit" className="register-btn" disabled={submitting}>
+            {submitting ? "Creating Account..." : "Register"}
+          </button>
         </form>
 
         <div className="divider">or</div>
-       <p className="login-link">
-  Already have an account? <Link to="/login">Login</Link>
-</p>
+        <p className="login-link">
+          Already have an account? <Link to="/login">Login</Link>
+        </p>
       </div>
     </div>
   );

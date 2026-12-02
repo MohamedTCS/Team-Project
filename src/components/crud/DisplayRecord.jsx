@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import "./DisplayRecords.css";
+import "./DisplayRecord.css";
 
 function DisplayRecords() {
   const [courses] = useState([

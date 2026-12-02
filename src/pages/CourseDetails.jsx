@@ -1,121 +1,51 @@
-import React from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import SingleRecordDetails from "../components/crud/SingleRecordDetails";
+import ReviewsRating from "../components/interactive/ReviewsRating";
+import { apiRequest } from "../services/api";
 import "./CourseDetails.css";
 
 function CourseDetails() {
   const { courseId } = useParams();
   const navigate = useNavigate();
+  const [course, setCourse] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const courses = [
-    {
-      id: 1,
-      name: "Programming",
-      code: "CS101",
-      instructor: "Ahmed Mohamed",
-      creditHours: 3,
-      semester: "First Semester",
-      description: "Learn programming fundamentals and problem solving.",
-      objectives: [
-        "Understand programming basics.",
-        "Learn variables and control structures.",
-        "Write and debug programs."
-      ],
-      topics: [
-        "Introduction to Programming",
-        "Variables and Data Types",
-        "Conditions and Loops",
-        "Functions",
-        "Object Oriented Programming"
-      ],
-      schedule: [
-        { day: "Sunday", time: "10:00 AM - 12:00 PM" },
-        { day: "Tuesday", time: "12:00 PM - 2:00 PM" }
-      ]
-    },
-    {
-      id: 2,
-      name: "Database",
-      code: "CS202",
-      instructor: "Mohamed Ali",
-      creditHours: 3,
-      semester: "Second Semester",
-      description: "Learn database concepts and SQL.",
-      objectives: [
-        "Understand database systems.",
-        "Design relational databases.",
-        "Write SQL queries."
-      ],
-      topics: [
-        "Database Introduction",
-        "ER Diagrams",
-        "Relational Model",
-        "SQL",
-        "Database Relationships"
-      ],
-      schedule: [
-        { day: "Monday", time: "10:00 AM - 12:00 PM" },
-        { day: "Wednesday", time: "12:00 PM - 2:00 PM" }
-      ]
-    },
-    {
-      id: 3,
-      name: "Mathematics",
-      code: "MA101",
-      instructor: "Sara Ahmed",
-      creditHours: 4,
-      semester: "First Semester",
-      description: "Study fundamental mathematical concepts.",
-      objectives: [
-        "Understand mathematical principles.",
-        "Develop analytical thinking.",
-        "Solve mathematical problems."
-      ],
-      topics: [
-        "Algebra",
-        "Calculus",
-        "Linear Algebra",
-        "Functions"
-      ],
-      schedule: [
-        { day: "Sunday", time: "12:00 PM - 2:00 PM" },
-        { day: "Thursday", time: "10:00 AM - 12:00 PM" }
-      ]
-    },
-    {
-      id: 4,
-      name: "Data Structures",
-      code: "CS203",
-      instructor: "Omar Hassan",
-      creditHours: 3,
-      semester: "Second Semester",
-      description: "Study fundamental data structures and algorithms.",
-      objectives: [
-        "Understand basic data structures.",
-        "Implement arrays, linked lists, stacks and queues.",
-        "Analyze algorithms and their complexity."
-      ],
-      topics: [
-        "Introduction to Data Structures",
-        "Arrays and Linked Lists",
-        "Stacks and Queues",
-        "Trees and Graphs",
-        "Searching and Sorting"
-      ],
-      schedule: [
-        { day: "Sunday", time: "10:00 AM - 12:00 PM" },
-        { day: "Tuesday", time: "12:00 PM - 2:00 PM" }
-      ]
-    }
-  ];
+  useEffect(() => {
+    let active = true;
+    apiRequest(`/api/courses/${courseId}`)
+      .then((data) => {
+        if (!active) return;
+        setCourse(data?.course || null);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || "Failed to load course details.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  const course = courses.find(
-    (item) => item.id === Number(courseId)
-  );
+    return () => {
+      active = false;
+    };
+  }, [courseId]);
 
-  if (!course) {
+  if (loading) {
     return (
       <div className="course-details-page">
-        <h1>Course Not Found</h1>
+        <p style={{ textAlign: "center" }}>Loading course details...</p>
+      </div>
+    );
+  }
+
+  if (error || !course) {
+    return (
+      <div className="course-details-page">
+        <h1>{error ? "Unable to Load Course" : "Course Not Found"}</h1>
+        {error && <p style={{ color: "#991b1b" }}>{error}</p>}
         <button
           className="back-courses-btn"
           onClick={() => navigate("/courses")}
@@ -126,55 +56,39 @@ function CourseDetails() {
     );
   }
 
+  const objectives = course.objectives || [];
+  const schedule = course.schedule || [];
+
   return (
     <div className="course-details-page">
+      <SingleRecordDetails course={course} />
 
-      <div className="course-details-header">
-        <h1>Course Details</h1>
-        <p>View complete information about your course</p>
-      </div>
-
-      <div className="course-info-card">
-        <h2>{course.name}</h2>
-        <p>{course.description}</p>
-
-        <div className="course-meta">
-          <span><strong>Course Code:</strong> {course.code}</span>
-          <span><strong>Instructor:</strong> {course.instructor}</span>
-          <span><strong>Credit Hours:</strong> {course.creditHours}</span>
-          <span><strong>Semester:</strong> {course.semester}</span>
+      {objectives.length > 0 && (
+        <div className="details-section">
+          <h2>Course Objectives</h2>
+          <ul>
+            {objectives.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
         </div>
-      </div>
+      )}
 
-      <div className="details-section">
-        <h2>Course Objectives</h2>
-        <ul>
-          {course.objectives.map((item, index) => (
-            <li key={index}>{item}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="details-section">
-        <h2>Course Topics</h2>
-        <ul>
-          {course.topics.map((topic, index) => (
-            <li key={index}>{topic}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="details-section">
-        <h2>Course Schedule</h2>
-        <div className="schedule-list">
-          {course.schedule.map((item, index) => (
-            <div className="schedule-item" key={index}>
-              <strong>{item.day}</strong>
-              <span>{item.time}</span>
-            </div>
-          ))}
+      {schedule.length > 0 && (
+        <div className="details-section">
+          <h2>Course Schedule</h2>
+          <div className="schedule-list">
+            {schedule.map((item, index) => (
+              <div className="schedule-item" key={index}>
+                <strong>{item.day}</strong>
+                <span>{item.time}</span>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+
+      <ReviewsRating courseId={course.id} />
 
       <button
         className="back-courses-btn"
@@ -183,7 +97,6 @@ function CourseDetails() {
       >
         Back to Courses
       </button>
-
     </div>
   );
 }

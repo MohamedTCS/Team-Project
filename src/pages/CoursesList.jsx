@@ -1,101 +1,143 @@
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import SearchFilter from "../components/interactive/SearchFilter";
+import DisplayRecord from "../components/crud/DisplayRecord";
+import AdvisingPlan from "../components/interactive/AdvisingPlan";
+import { apiRequest } from "../services/api";
 import "./CoursesList.css";
 
 function CoursesList() {
-  const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState("search");
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const courses = [
-    {
-      id: 1,
-      name: "Programming",
-      code: "CS101",
-      instructor: "Ahmed Mohamed",
-      hours: 3,
-      semester: "First Semester"
-    },
-    {
-      id: 2,
-      name: "Database",
-      code: "CS202",
-      instructor: "Mohamed Ali",
-      hours: 3,
-      semester: "Second Semester"
-    },
-    {
-      id: 3,
-      name: "Mathematics",
-      code: "MA101",
-      instructor: "Sara Ahmed",
-      hours: 4,
-      semester: "First Semester"
-    },
-    {
-      id: 4,
-      name: "Data Structures",
-      code: "CS203",
-      instructor: "Omar Hassan",
-      hours: 3,
-      semester: "Second Semester"
-    }
-  ];
+  useEffect(() => {
+    let active = true;
+    apiRequest("/api/courses")
+      .then((data) => {
+        if (!active) return;
+        const normalized = (data?.courses || []).map((c) => ({
+          ...c,
+          hours: c.creditHours ?? c.hours ?? 3,
+        }));
+        setCourses(normalized);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || "Failed to load courses from backend.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const filteredCourses = courses.filter((course) =>
-    course.name.toLowerCase().includes(search.toLowerCase()) ||
-    course.code.toLowerCase().includes(search.toLowerCase())
-  );
+  const handleViewDetails = (course) => {
+    navigate(`/courses/${course.id}`);
+  };
 
   return (
     <div className="courses-page">
-
       <div className="courses-header">
         <h1>Courses List</h1>
-        <p>View all your registered courses</p>
+        <p>Search, browse, and select courses for your advising plan</p>
       </div>
 
-      <div className="courses-search">
-        <input
-          type="text"
-          placeholder="Search courses..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div
+        className="courses-tabs"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          gap: "12px",
+          flexWrap: "wrap",
+          marginBottom: "24px",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setActiveTab("search")}
+          style={{
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: "1px solid #1d4ed8",
+            background: activeTab === "search" ? "#1d4ed8" : "#ffffff",
+            color: activeTab === "search" ? "#ffffff" : "#1d4ed8",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Search & Filter
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("table")}
+          style={{
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: "1px solid #1d4ed8",
+            background: activeTab === "table" ? "#1d4ed8" : "#ffffff",
+            color: activeTab === "table" ? "#ffffff" : "#1d4ed8",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Courses Table
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("plan")}
+          style={{
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: "1px solid #1d4ed8",
+            background: activeTab === "plan" ? "#1d4ed8" : "#ffffff",
+            color: activeTab === "plan" ? "#ffffff" : "#1d4ed8",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Advising Plan (Course Selection)
+        </button>
       </div>
 
-      <div className="courses-grid">
+      {loading && <p style={{ textAlign: "center" }}>Loading courses...</p>}
 
-        {filteredCourses.length > 0 ? (
-          filteredCourses.map((course) => (
+      {error && (
+        <div
+          style={{
+            maxWidth: "800px",
+            margin: "0 auto 20px",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            background: "#fee2e2",
+            color: "#991b1b",
+            textAlign: "center",
+          }}
+        >
+          {error}
+        </div>
+      )}
 
-            <div className="course-card" key={course.id}>
+      {!loading && !error && (
+        <>
+          {activeTab === "search" && (
+            <SearchFilter courses={courses} onViewDetails={handleViewDetails} />
+          )}
 
-              <h2>{course.name}</h2>
+          {activeTab === "table" && (
+            <DisplayRecord courses={courses} onViewDetails={handleViewDetails} />
+          )}
 
-              <p><strong>Course Code:</strong> {course.code}</p>
-
-              <p><strong>Instructor:</strong> {course.instructor}</p>
-
-              <p><strong>Credit Hours:</strong> {course.hours}</p>
-
-              <p><strong>Semester:</strong> {course.semester}</p>
-
-              <button
-                type="button"
-                onClick={() => navigate(`/courses/${course.id}`)}
-              >
-                View Details
-              </button>
-
-            </div>
-
-          ))
-        ) : (
-          <p className="no-courses">No courses found.</p>
-        )}
-
-      </div>
-
+          {activeTab === "plan" && <AdvisingPlan courses={courses} />}
+        </>
+      )}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import Profile from "./pages/Profile";
 import StudentDashboard from "./pages/StudentDashboard";
 import InstructorDashboard from "./pages/InstructorDashboard";
 import AdvisorDashboard from "./pages/AdvisorDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
 
 import CoursesList from "./pages/CoursesList";
 import CourseDetails from "./pages/CourseDetails";
@@ -112,6 +113,16 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["Advisor"]}>
               <AdvisorDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin Pages */}
+        <Route
+          path="/admin-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["Admin"]}>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />
