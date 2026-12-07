@@ -1,0 +1,42 @@
+.app-layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: 74px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "sidebar topbar"
+    "sidebar main"
+    "sidebar footer";
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg-main);
+}
+
+.app-main {
+  grid-area: main;
+  min-width: 0;
+  width: 100%;
+  background: var(--bg-main);
+}
+
+.app-layout.auth-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "main";
+}
+
+@media (max-width: 1024px) {
+  .app-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .app-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 68px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "topbar"
+      "main"
+      "footer";
+  }
+}

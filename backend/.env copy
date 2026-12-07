@@ -1,0 +1,6 @@
+PORT=5000
+NODE_ENV=development
+MONGO_URI=mongodb+srv://husseinsehs2772006_db_user:2772006@hussein.n8jtpjf.mongodb.net/academic_progress?retryWrites=true&w=majority
+CLIENT_URL=http://localhost:5173
+JWT_SECRET=aa895462d3d4717f7a07fa0af021617b2bf426f147d5f3634c44d38944f97674a93ac7180d6a1014189ffcc654f42ba6
+JWT_EXPIRES_IN=7d

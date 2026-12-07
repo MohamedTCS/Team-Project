@@ -1,0 +1,189 @@
+.advising-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 26px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.advising-container h2 {
+  color: var(--text-main);
+  margin-bottom: 6px;
+  font-size: 1.35rem;
+}
+
+.advising-description {
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+  font-size: 0.94rem;
+}
+
+.available-courses h3,
+.selected-plan h3 {
+  color: var(--text-main);
+  font-size: 1.06rem;
+  margin-bottom: 16px;
+}
+
+.advising-courses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.advising-course-card {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.advising-course-card:hover {
+  background: var(--bg-elevated);
+  border-color: var(--primary-border);
+}
+
+.advising-course-card h4 {
+  color: var(--text-main);
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.advising-course-card p {
+  color: var(--text-secondary);
+  font-size: 0.87rem;
+  margin: 0 0 6px;
+}
+
+.advising-course-card p strong {
+  color: var(--text-main);
+}
+
+.advising-course-card button {
+  margin-top: auto;
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.advising-course-card button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+}
+
+.advising-course-card button:disabled {
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  cursor: not-allowed;
+}
+
+.selected-plan {
+  margin-top: 30px;
+}
+
+.empty-plan {
+  padding: 22px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px dashed var(--border-light);
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+}
+
+.plan-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 18px;
+  margin-bottom: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.plan-item h4 {
+  margin: 0 0 5px;
+  color: var(--text-main);
+  font-size: 0.98rem;
+}
+
+.plan-item p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.remove-course {
+  padding: 8px 14px;
+  background: var(--error-soft);
+  color: #FCA5A5;
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.remove-course:hover:not(:disabled) {
+  background: #EF4444;
+  border-color: #EF4444;
+  color: #ffffff;
+}
+
+.plan-summary {
+  display: flex;
+  justify-content: space-around;
+  gap: 15px;
+  margin-top: 20px;
+  padding: 20px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+}
+
+.plan-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.plan-summary span {
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+
+.plan-summary strong {
+  font-size: 1.55rem;
+  color: var(--primary-light);
+}
+
+@media (max-width: 600px) {
+  .advising-container {
+    padding: 18px;
+  }
+
+  .plan-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .plan-summary {
+    flex-direction: column;
+  }
+}

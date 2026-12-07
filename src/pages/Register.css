@@ -1,0 +1,266 @@
+.register-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 20px 36px;
+  background: #0B1120;
+  color: #F1F5F9;
+  overflow: hidden;
+}
+
+/* Frosted Glass Auth Card */
+.portal-container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  background: rgba(24, 38, 61, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 22px;
+  box-shadow:
+    0 24px 60px rgba(2, 6, 23, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.portal-header {
+  padding: 24px 30px;
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.22) 0%,
+    rgba(139, 92, 246, 0.2) 100%
+  );
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  color: #F1F5F9;
+}
+
+.portal-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.portal-brand-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.38);
+}
+
+.portal-header h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #F1F5F9;
+  margin: 0 0 3px;
+}
+
+.portal-header p {
+  font-size: 0.83rem;
+  color: #CBD5E1;
+  margin: 0;
+}
+
+.register-card {
+  background: transparent;
+  padding: 28px 30px 26px;
+  text-align: center;
+}
+
+.register-card h1 {
+  color: #F1F5F9;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+}
+
+.register-card .subtitle {
+  color: #94A3B8;
+  font-size: 0.92rem;
+  margin: 0 0 22px;
+}
+
+.register-card .error-msg,
+.register-card .success-msg {
+  font-size: 0.88rem;
+  margin-bottom: 16px;
+}
+
+.register-card .input-group {
+  margin-bottom: 14px;
+}
+
+.register-card .input-group select {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: #CBD5E1;
+  background: rgba(11, 17, 32, 0.45);
+  outline: none;
+  cursor: not-allowed;
+}
+
+/* Dark Transparent Input Fields */
+.register-card .input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 48px;
+  padding: 0 14px;
+  background: rgba(11, 17, 32, 0.52);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.register-card .input-wrapper:hover {
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+.register-card .input-wrapper:focus-within {
+  border-color: #3B82F6;
+  background: rgba(11, 17, 32, 0.72);
+  box-shadow:
+    0 0 0 3px rgba(59, 130, 246, 0.2),
+    0 0 18px rgba(139, 92, 246, 0.14);
+}
+
+.register-card .input-wrapper svg {
+  color: #94A3B8;
+  flex-shrink: 0;
+  transition: color 0.2s ease;
+}
+
+.register-card .input-wrapper:focus-within svg {
+  color: #60A5FA;
+}
+
+.register-card .input-wrapper input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #F1F5F9;
+  font-size: 0.93rem;
+}
+
+.register-card .input-wrapper input::placeholder {
+  color: #64748B;
+}
+
+.register-card .password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #94A3B8;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.register-card .password-toggle:hover {
+  color: #F1F5F9;
+  background: rgba(59, 130, 246, 0.18);
+}
+
+/* Blue-to-Purple Gradient Primary Button */
+.register-btn {
+  width: 100%;
+  height: 48px;
+  margin-top: 6px;
+  background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.34);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+
+.register-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 12px 28px rgba(59, 130, 246, 0.42),
+    0 0 20px rgba(139, 92, 246, 0.28);
+}
+
+.register-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.register-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.register-card .divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  color: #64748B;
+  font-size: 0.84rem;
+}
+
+.register-card .divider::before,
+.register-card .divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.register-card .login-link {
+  font-size: 0.9rem;
+  color: #CBD5E1;
+  margin: 0;
+}
+
+.register-card .login-link a {
+  color: #60A5FA;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.register-card .login-link a:hover {
+  color: #A78BFA;
+  text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+  .register-page {
+    padding: 68px 14px 28px;
+  }
+
+  .portal-header,
+  .register-card {
+    padding: 22px 20px;
+  }
+}

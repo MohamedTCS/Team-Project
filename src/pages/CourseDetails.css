@@ -1,0 +1,122 @@
+.course-details-page {
+  padding: 20px 28px 40px;
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--text-main);
+}
+
+.course-details-header {
+  margin-bottom: 22px;
+}
+
+.course-details-header h1 {
+  font-size: 1.7rem;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.course-details-header p {
+  color: var(--text-secondary);
+}
+
+.course-info-card,
+.details-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 24px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.course-info-card h2,
+.details-section h2,
+.details-section h1 {
+  margin-top: 0;
+  color: var(--text-main);
+  margin-bottom: 14px;
+}
+
+.course-info-card p {
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.course-meta {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.course-meta span {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.details-section ul {
+  padding-left: 22px;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.schedule-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px 16px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.schedule-item strong {
+  color: var(--text-main);
+}
+
+.back-courses-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.back-courses-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .course-details-page {
+    padding: 14px 14px 32px;
+  }
+
+  .course-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-item {
+    flex-direction: column;
+  }
+}

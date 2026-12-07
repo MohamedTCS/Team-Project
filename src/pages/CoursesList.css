@@ -1,0 +1,33 @@
+.courses-page {
+  padding: 20px 28px 40px;
+  background-color: var(--bg-main);
+  min-height: calc(100vh - 74px);
+}
+
+.courses-page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.courses-header {
+  margin-bottom: 22px;
+}
+
+.courses-header h1 {
+  color: var(--text-main);
+  font-size: 1.7rem;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.courses-header p {
+  color: var(--text-secondary);
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+@media (max-width: 640px) {
+  .courses-page {
+    padding: 14px 14px 32px;
+  }
+}

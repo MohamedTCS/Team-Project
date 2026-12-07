@@ -1,0 +1,88 @@
+.validation-container {
+  max-width: 500px;
+  margin: 32px auto;
+  padding: 20px;
+}
+
+.validation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.validation-form h2 {
+  text-align: center;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.validation-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.validation-field label {
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+.validation-field input {
+  padding: 11px 13px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-main);
+  outline: none;
+  font-size: 0.92rem;
+}
+
+.validation-field input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.validation-field span {
+  color: var(--error);
+  font-size: 0.84rem;
+}
+
+.validation-form button {
+  padding: 11px 16px;
+  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.94rem;
+}
+
+.validation-form button:hover {
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
+}
+
+.validation-success {
+  padding: 12px;
+  color: #6EE7B7;
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .validation-container {
+    margin: 15px auto;
+  }
+
+  .validation-form {
+    padding: 20px;
+  }
+}

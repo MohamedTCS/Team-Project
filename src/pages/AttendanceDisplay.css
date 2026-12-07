@@ -1,0 +1,211 @@
+.attendance-page {
+  padding: 20px 28px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.attendance-header {
+  margin-bottom: 22px;
+}
+
+.attendance-header h1 {
+  color: var(--text-main);
+  font-size: 1.7rem;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.attendance-header p {
+  color: var(--text-secondary);
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.attendance-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.attendance-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.attendance-card:hover {
+  border-color: var(--primary-border);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md), var(--glow-blue);
+}
+
+.attendance-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.attendance-card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attendance-card-icon.blue {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-light);
+}
+
+.attendance-card-icon.green {
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  color: #34D399;
+}
+
+.attendance-card-icon.red {
+  background: var(--error-soft);
+  border: 1px solid var(--error-border);
+  color: #FCA5A5;
+}
+
+.attendance-card-icon.purple {
+  background: var(--secondary-soft);
+  border: 1px solid var(--secondary-border);
+  color: var(--secondary-light);
+}
+
+.attendance-card h3 {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.attendance-card h2 {
+  color: var(--text-main);
+  font-size: 1.85rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.attendance-chart-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 20px;
+}
+
+.attendance-panel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.attendance-panel-title-row h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.attendance-table-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.attendance-table-container h2 {
+  color: var(--text-main);
+  font-size: 1.1rem;
+  margin: 0 0 18px;
+}
+
+.attendance-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.attendance-table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+}
+
+.attendance-table th,
+.attendance-table td {
+  padding: 14px 16px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.attendance-table th {
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.attendance-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.attendance-table tbody tr:hover {
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.attendance-rate-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.attendance-progress {
+  width: 105px;
+  height: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.attendance-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #059669, #10B981);
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+}
+
+@media (max-width: 960px) {
+  .attendance-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .attendance-page {
+    padding: 14px 14px 32px;
+  }
+
+  .attendance-summary {
+    grid-template-columns: 1fr;
+  }
+}

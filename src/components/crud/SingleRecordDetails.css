@@ -1,0 +1,125 @@
+.single-record-container {
+  max-width: 1120px;
+  margin: 0 auto 20px;
+  padding: 0;
+}
+
+.single-record-header {
+  margin-bottom: 18px;
+}
+
+.single-record-header h1 {
+  color: var(--text-main);
+  font-size: 1.7rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.single-record-header p {
+  color: var(--text-secondary);
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.single-record-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 26px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.single-record-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+}
+
+.single-record-title h2 {
+  color: var(--text-main);
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.single-record-title span {
+  background: var(--primary-soft);
+  color: #93C5FD;
+  border: 1px solid var(--primary-border);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.single-record-info {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.single-record-info div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border);
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+}
+
+.single-record-info strong {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.single-record-info span {
+  color: var(--text-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.single-record-description,
+.single-record-topics {
+  margin-top: 22px;
+}
+
+.single-record-description h3,
+.single-record-topics h3 {
+  color: var(--text-main);
+  font-size: 1.04rem;
+  margin-bottom: 8px;
+}
+
+.single-record-description p {
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin: 0;
+}
+
+.single-record-topics ul {
+  padding-left: 22px;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .single-record-card {
+    padding: 18px;
+  }
+
+  .single-record-info {
+    grid-template-columns: 1fr;
+  }
+
+  .single-record-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
