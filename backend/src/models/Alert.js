@@ -30,7 +30,7 @@ const alertActionSchema = new mongoose.Schema(
     },
     recordedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Advisor",
     },
     recordedAt: {
       type: Date,
@@ -45,7 +45,7 @@ const alertSchema = new mongoose.Schema(
   {
     student: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Student",
       required: [true, "Student reference is required"],
     },
     semester: {
@@ -107,7 +107,7 @@ const alertSchema = new mongoose.Schema(
     },
     assignedAdvisor: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Advisor",
     },
     advisorNotes: {
       type: String,
@@ -119,7 +119,7 @@ const alertSchema = new mongoose.Schema(
     },
     reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Advisor",
     },
     reviewedAt: {
       type: Date,

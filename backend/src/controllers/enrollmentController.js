@@ -2,7 +2,12 @@ import mongoose from "mongoose";
 import { ROLE } from "../constants/roles.js";
 import Course from "../models/Course.js";
 import Enrollment, { ENROLLMENT_STATUSES } from "../models/Enrollment.js";
-import User from "../models/User.js";
+import Student from "../models/Student.js";
+import {
+  getQuarantinedAcademicRecord,
+  getStudentReferenceStatus,
+  quarantinedWriteConflict,
+} from "../services/quarantinedAcademicRecords.js";
 import {
   escapeRegex,
   getInstructorCourseIds,
@@ -18,7 +23,7 @@ function getId(value) {
   return value._id ? String(value._id) : String(value);
 }
 
-function formatEnrollmentResponse(enrollment) {
+export async function formatEnrollmentResponse(enrollment, db) {
   const student =
     enrollment.student && enrollment.student.fullName
       ? {
@@ -46,6 +51,7 @@ function formatEnrollmentResponse(enrollment) {
   return {
     id: enrollment._id,
     student,
+    studentReference: await getStudentReferenceStatus("enrollments", enrollment, db),
     course,
     semester: enrollment.semester,
     status: enrollment.status,
@@ -103,7 +109,7 @@ async function resolveTargetStudent(body, currentUser) {
         },
       };
     }
-    const studentDoc = await User.findById(rawStudent);
+    const studentDoc = await Student.findById(rawStudent);
     if (!studentDoc) {
       return { error: { status: 404, message: "Student not found." } };
     }
@@ -118,8 +124,8 @@ async function resolveTargetStudent(body, currentUser) {
     }
     const trimmed = rawStudentId.trim();
     const studentDoc = mongoose.isValidObjectId(trimmed)
-      ? await User.findById(trimmed)
-      : await User.findOne({ studentId: trimmed });
+      ? await Student.findById(trimmed)
+      : await Student.findOne({ studentId: trimmed });
 
     if (!studentDoc) {
       return { error: { status: 404, message: "Student not found." } };
@@ -233,6 +239,7 @@ export async function createEnrollment(req, res, next) {
       status: "enrolled",
       progress: 0,
       enrolledBy: req.user._id,
+      enrolledByModel: req.user.role,
     });
 
     const populated = await Enrollment.findById(created._id)
@@ -242,7 +249,7 @@ export async function createEnrollment(req, res, next) {
     return res.status(201).json({
       status: "success",
       message: "Enrolled in course successfully.",
-      enrollment: formatEnrollmentResponse(populated || created),
+      enrollment: await formatEnrollmentResponse(populated || created),
     });
   } catch (error) {
     return next(error);
@@ -334,7 +341,7 @@ export async function getEnrollments(req, res, next) {
     return res.status(200).json({
       status: "success",
       count: enrollments.length,
-      enrollments: enrollments.map(formatEnrollmentResponse),
+      enrollments: await Promise.all(enrollments.map(formatEnrollmentResponse)),
     });
   } catch (error) {
     return next(error);
@@ -386,7 +393,7 @@ export async function getEnrollmentById(req, res, next) {
 
     return res.status(200).json({
       status: "success",
-      enrollment: formatEnrollmentResponse(enrollment),
+      enrollment: await formatEnrollmentResponse(enrollment),
     });
   } catch (error) {
     return next(error);
@@ -422,6 +429,20 @@ export async function updateEnrollment(req, res, next) {
         });
       }
 
+      const quarantine = await getQuarantinedAcademicRecord(
+        "enrollments",
+        enrollment
+      );
+      const quarantineConflict = quarantinedWriteConflict(
+        "enrollment",
+        quarantine
+      );
+      if (quarantineConflict) {
+        return res
+          .status(quarantineConflict.statusCode)
+          .json(quarantineConflict.body);
+      }
+
       if (body.progress !== undefined || body.status !== "dropped") {
         return res.status(403).json({
           status: "error",
@@ -448,8 +469,22 @@ export async function updateEnrollment(req, res, next) {
       return res.status(200).json({
         status: "success",
         message: "Enrollment dropped successfully.",
-        enrollment: formatEnrollmentResponse(updated),
+        enrollment: await formatEnrollmentResponse(updated),
       });
+    }
+
+    const quarantine = await getQuarantinedAcademicRecord(
+      "enrollments",
+      enrollment
+    );
+    const quarantineConflict = quarantinedWriteConflict(
+      "enrollment",
+      quarantine
+    );
+    if (quarantineConflict) {
+      return res
+        .status(quarantineConflict.statusCode)
+        .json(quarantineConflict.body);
     }
 
     // Advisor update (status and/or progress)
@@ -517,7 +552,7 @@ export async function updateEnrollment(req, res, next) {
         updateData.status === "dropped"
           ? "Enrollment dropped successfully."
           : "Enrollment updated successfully.",
-      enrollment: formatEnrollmentResponse(updated),
+      enrollment: await formatEnrollmentResponse(updated),
     });
   } catch (error) {
     return next(error);

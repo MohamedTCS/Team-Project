@@ -1,9 +1,9 @@
 import { getRiskThresholds } from "../config/riskThresholds.js";
-import { ROLE } from "../constants/roles.js";
 import Alert, { ACTIVE_ALERT_STATUSES } from "../models/Alert.js";
-import User from "../models/User.js";
+import Student from "../models/Student.js";
 import { escapeRegex } from "../utils/courseAccess.js";
 import { getStudentProgress } from "./progressService.js";
+import { getStudentReferenceStatus } from "./quarantinedAcademicRecords.js";
 
 function normalizeEvaluationSemester(semester) {
   if (typeof semester !== "string") return undefined;
@@ -15,26 +15,9 @@ function normalizeEvaluationSemester(semester) {
 }
 
 function buildAlertCopy(riskType, reasons, metrics, thresholds) {
-  const details = [];
-
-  if (reasons.includes("LOW_GPA")) {
-    details.push(`GPA ${metrics.gpa} is below ${thresholds.minGpa}`);
-  }
-  if (reasons.includes("LOW_AVERAGE_SCORE")) {
-    details.push(
-      `average score ${metrics.averageScore}% is below ${thresholds.minAverageScore}%`
-    );
-  }
-  if (reasons.includes("FAILING_COURSE")) {
-    details.push(
-      `${metrics.failingCourses} course(s) below passing score ${thresholds.passingScore}%`
-    );
-  }
-  if (reasons.includes("LOW_ATTENDANCE")) {
-    details.push(
-      `attendance rate ${metrics.attendanceRate}% is below ${thresholds.minAttendanceRate}%`
-    );
-  }
+  const details = reasons
+    .map((reason) => getRiskFactorCopy(reason, metrics, thresholds)?.summary)
+    .filter(Boolean);
 
   const summaryText = details.join("; ");
 
@@ -54,6 +37,127 @@ function buildAlertCopy(riskType, reasons, metrics, thresholds) {
     title: "Low Attendance Warning",
     message: `Attendance needs attention (${summaryText}).`,
   };
+}
+
+function getRiskFactorCopy(reason, metrics, thresholds) {
+  switch (reason) {
+    case "LOW_GPA":
+      return {
+        summary: `GPA ${metrics.gpa} is below ${thresholds.minGpa}`,
+        description:
+          metrics.gpa === undefined || metrics.gpa === null
+            ? `No GPA value was stored; the current configured minimum is ${thresholds.minGpa}.`
+            : `The assessment recorded a GPA of ${metrics.gpa}; the current configured minimum is ${thresholds.minGpa}.`,
+      };
+    case "LOW_AVERAGE_SCORE":
+      return {
+        summary: `average score ${metrics.averageScore}% is below ${thresholds.minAverageScore}%`,
+        description:
+          metrics.averageScore === undefined || metrics.averageScore === null
+            ? `No average score was stored; the current configured minimum is ${thresholds.minAverageScore}%.`
+            : `The assessment recorded an average score of ${metrics.averageScore}%; the current configured minimum is ${thresholds.minAverageScore}%.`,
+      };
+    case "FAILING_COURSE":
+      return {
+        summary: `${metrics.failingCourses} course(s) below passing score ${thresholds.passingScore}%`,
+        description:
+          metrics.failingCourses === undefined || metrics.failingCourses === null
+            ? `The assessment identified courses below the passing score; the current configured passing score is ${thresholds.passingScore}%.`
+            : `The assessment recorded ${metrics.failingCourses} course(s) below the current configured passing score of ${thresholds.passingScore}%.`,
+      };
+    case "LOW_ATTENDANCE":
+      return {
+        summary: `attendance rate ${metrics.attendanceRate}% is below ${thresholds.minAttendanceRate}%`,
+        description:
+          metrics.attendanceRate === undefined || metrics.attendanceRate === null
+            ? `No attendance rate was stored; the current configured minimum is ${thresholds.minAttendanceRate}%.`
+            : `The assessment recorded an attendance rate of ${metrics.attendanceRate}%; the current configured minimum is ${thresholds.minAttendanceRate}%.`,
+      };
+    default:
+      return null;
+  }
+}
+
+export function buildRiskFactorDetails(
+  reasons = [],
+  metrics = {},
+  thresholds = getRiskThresholds()
+) {
+  return reasons.map((code) => ({
+    code,
+    description:
+      getRiskFactorCopy(code, metrics, thresholds)?.description ||
+      "No detailed system explanation is available for this factor.",
+  }));
+}
+
+export function getRiskRelevantCourses(
+  courses = [],
+  reasons = [],
+  thresholds = getRiskThresholds()
+) {
+  return courses.flatMap((item) => {
+    if (item.enrollmentStatus === "dropped") return [];
+
+    const grade = item.grade;
+    const attendance = item.attendance;
+    const factors = [];
+
+    if (
+      reasons.includes("FAILING_COURSE") &&
+      typeof grade?.total === "number" &&
+      grade.total < thresholds.passingScore
+    ) {
+      factors.push("FAILING_COURSE");
+    }
+
+    if (
+      reasons.includes("LOW_AVERAGE_SCORE") &&
+      typeof grade?.total === "number"
+    ) {
+      factors.push("LOW_AVERAGE_SCORE");
+    }
+
+    if (reasons.includes("LOW_GPA") && item.successfullyCompleted) {
+      factors.push("LOW_GPA");
+    }
+
+    if (
+      reasons.includes("LOW_ATTENDANCE") &&
+      typeof attendance?.attendanceRate === "number" &&
+      typeof attendance.totalClasses === "number" &&
+      attendance.totalClasses > (attendance.excused || 0) &&
+      attendance.attendanceRate < thresholds.minAttendanceRate
+    ) {
+      factors.push("LOW_ATTENDANCE");
+    }
+
+    if (factors.length === 0) return [];
+
+    return [{
+      id: item.course?.id ? String(item.course.id) : null,
+      name: item.course?.name || null,
+      code: item.course?.code || null,
+      factors,
+      grade: grade
+        ? {
+            assignments: grade.assignments,
+            midterm: grade.midterm,
+            final: grade.final,
+            total: grade.total,
+            letter: grade.grade,
+          }
+        : null,
+      attendance: attendance
+        ? {
+            attendanceRate: attendance.attendanceRate,
+            totalClasses: attendance.totalClasses,
+            attended: attendance.attended,
+            absent: attendance.absent,
+          }
+        : null,
+    }];
+  });
 }
 
 /**
@@ -201,7 +305,7 @@ async function updateActiveAlertInPlace(activeAlert, assessment, now) {
   });
 }
 
-async function syncStudentAlert({ studentId, semesterKey, assessment }) {
+export async function syncStudentAlert({ studentId, semesterKey, assessment }) {
   const now = new Date();
   const semesterMatcher = new RegExp(`^${escapeRegex(semesterKey)}$`, "i");
 
@@ -356,10 +460,9 @@ export async function evaluateAllStudentsRisk({ semester, persist = true } = {})
   const thresholds = getRiskThresholds();
   const normalizedSemester = normalizeEvaluationSemester(semester) || "All";
 
-  const activeStudents = await User.find({
-    role: ROLE.STUDENT,
-    isActive: true,
-  }).sort({ fullName: 1 });
+  const activeStudents = await Student.find({ isActive: true }).sort({
+    fullName: 1,
+  });
 
   let atRiskCount = 0;
   let createdAlerts = 0;
@@ -407,18 +510,7 @@ export async function evaluateAllStudentsRisk({ semester, persist = true } = {})
   };
 }
 
-export async function getAdvisorRiskSummary({ semester } = {}) {
-  const filter = {};
-  let semesterLabel = "All";
-  if (typeof semester === "string" && semester.trim() !== "") {
-    semesterLabel = semester.trim();
-    filter.semester = new RegExp(`^${escapeRegex(semesterLabel)}$`, "i");
-  }
-
-  const alerts = await Alert.find(filter)
-    .populate("student", "fullName email studentId department academicLevel")
-    .populate("assignedAdvisor", "fullName email role");
-
+export function summarizeAdvisorRiskAlerts(alerts, unresolvedByAlertId = new Map()) {
   const statusCounts = {
     open: 0,
     in_review: 0,
@@ -431,29 +523,69 @@ export async function getAdvisorRiskSummary({ semester } = {}) {
   };
 
   const atRiskStudentIds = new Set();
+  const unresolvedAlerts = [];
 
   for (const alert of alerts) {
     if (statusCounts[alert.status] !== undefined) {
       statusCounts[alert.status] += 1;
     }
+    const studentReference = unresolvedByAlertId.get(String(alert._id));
+    if (studentReference) {
+      unresolvedAlerts.push({
+        alertId: String(alert._id),
+        studentReferenceId: studentReference.id,
+        status: studentReference.status,
+        active: ACTIVE_ALERT_STATUSES.includes(alert.status),
+      });
+    }
     if (ACTIVE_ALERT_STATUSES.includes(alert.status)) {
       if (severityCounts[alert.severity] !== undefined) {
         severityCounts[alert.severity] += 1;
       }
-      const sid = alert.student?._id
-        ? String(alert.student._id)
-        : String(alert.student);
-      if (sid) atRiskStudentIds.add(sid);
+      if (alert.student?._id) {
+        atRiskStudentIds.add(String(alert.student._id));
+      }
     }
   }
 
   return {
+    studentsAtRisk: atRiskStudentIds.size,
+    unresolvedAlerts: {
+      total: unresolvedAlerts.length,
+      active: unresolvedAlerts.filter((alert) => alert.active).length,
+      records: unresolvedAlerts,
+    },
+    totalAlerts: alerts.length,
+    statusCounts,
+    severityCounts,
+  };
+}
+
+export async function getAdvisorRiskSummary({ semester } = {}) {
+  const filter = {};
+  let semesterLabel = "All";
+  if (typeof semester === "string" && semester.trim() !== "") {
+    semesterLabel = semester.trim();
+    filter.semester = new RegExp(`^${escapeRegex(semesterLabel)}$`, "i");
+  }
+
+  const alerts = await Alert.find(filter)
+    .populate("student", "fullName email studentId department academicLevel")
+    .populate("assignedAdvisor", "fullName email role");
+  const unresolvedEntries = await Promise.all(
+    alerts.map(async (alert) => [
+      String(alert._id),
+      await getStudentReferenceStatus("alerts", alert),
+    ])
+  );
+  const unresolvedByAlertId = new Map(
+    unresolvedEntries.filter(([, reference]) => reference)
+  );
+
+  return {
     data: {
       semester: semesterLabel,
-      studentsAtRisk: atRiskStudentIds.size,
-      totalAlerts: alerts.length,
-      statusCounts,
-      severityCounts,
+      ...summarizeAdvisorRiskAlerts(alerts, unresolvedByAlertId),
     },
   };
 }

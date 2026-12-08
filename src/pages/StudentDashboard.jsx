@@ -20,7 +20,9 @@ import {
   MiniSparkline,
 } from "../components/charts/AcademicCharts";
 import { apiRequest } from "../services/api";
+import { getGradePresentation } from "../utils/gradePresentation";
 import { getStoredUser } from "../utils/auth";
+import { getActiveAlertNotifications } from "../utils/alertNotifications";
 import "./StudentDashboard.css";
 
 const GRADE_POINTS = {
@@ -43,6 +45,57 @@ const COURSE_BADGE_THEMES = [
   { bg: "rgba(59, 130, 246, 0.18)", color: "#60A5FA", Icon: BarChart3 },
 ];
 
+const TERM_ORDER = {
+  winter: 0,
+  spring: 1,
+  summer: 2,
+  fall: 3,
+  autumn: 3,
+};
+
+function getSemesterSortKey(label = "") {
+  const normalized = String(label).trim().toLowerCase();
+  const yearMatch = normalized.match(/\b(19|20)\d{2}\b/);
+  const year = yearMatch ? Number(yearMatch[0]) : null;
+
+  let termRank = null;
+  for (const [term, rank] of Object.entries(TERM_ORDER)) {
+    if (normalized.includes(term)) {
+      termRank = rank;
+      break;
+    }
+  }
+
+  if (termRank === null) {
+    const numMatch = normalized.match(
+      /(?:sem(?:ester)?|term|s)\s*[-_#:]?\s*(\d+)/i
+    );
+    if (numMatch) {
+      termRank = Number(numMatch[1]);
+    }
+  }
+
+  return { year, termRank, raw: normalized };
+}
+
+function compareSemestersChronologically(aLabel, bLabel) {
+  const a = getSemesterSortKey(aLabel);
+  const b = getSemesterSortKey(bLabel);
+
+  if (a.year !== null && b.year !== null) {
+    if (a.year !== b.year) return a.year - b.year;
+    if (
+      a.termRank !== null &&
+      b.termRank !== null &&
+      a.termRank !== b.termRank
+    ) {
+      return a.termRank - b.termRank;
+    }
+  }
+
+  return a.raw.localeCompare(b.raw, undefined, { numeric: true });
+}
+
 function computeSemesterGpaSeries(courses = []) {
   const bySemester = new Map();
 
@@ -64,11 +117,13 @@ function computeSemesterGpaSeries(courses = []) {
     bucket.count += 1;
   }
 
-  return Array.from(bySemester.entries()).map(([semester, bucket]) => ({
-    label: semester,
-    value: bucket.hours > 0 ? Number((bucket.weighted / bucket.hours).toFixed(2)) : 0,
-    meta: `${bucket.count} completed course${bucket.count === 1 ? "" : "s"} (${bucket.hours} cr)`,
-  }));
+  return Array.from(bySemester.entries())
+    .sort(([semA], [semB]) => compareSemestersChronologically(semA, semB))
+    .map(([semester, bucket]) => ({
+      label: semester,
+      value: bucket.hours > 0 ? Number((bucket.weighted / bucket.hours).toFixed(2)) : 0,
+      meta: `${bucket.count} completed course${bucket.count === 1 ? "" : "s"} (${bucket.hours} cr)`,
+    }));
 }
 
 function formatShortDate(dateValue) {
@@ -145,14 +200,15 @@ function StudentDashboard() {
         );
 
         setAlerts(
-          (alertsData?.alerts || []).map((a) => ({
+          getActiveAlertNotifications(alertsData?.alerts || []).map((a) => ({
             id: a.id,
             title: a.title,
             message: a.message,
             severity: a.severity || "warning",
             status: a.status || "open",
+            riskType: a.riskType,
+            semester: a.semester,
             createdAt: a.createdAt,
-            type: a.severity === "danger" ? "danger" : "warning",
           }))
         );
         setError("");
@@ -433,7 +489,12 @@ function StudentDashboard() {
                               <span className="course-row-name">
                                 {course.name} ({course.code})
                               </span>
-                              <span className="course-row-grade">
+                              <span
+                                className={`course-row-grade grade-indicator ${
+                                  getGradePresentation(course.grade)?.className ||
+                                  ""
+                                }`}
+                              >
                                 Grade: {course.grade}
                               </span>
                             </div>
@@ -467,7 +528,7 @@ function StudentDashboard() {
                     <h2>Recent Announcements</h2>
                   </div>
 
-                  <Link to="/academic-progress" className="panel-see-all">
+                  <Link to="/academic-alerts" className="panel-see-all">
                     See all <ArrowRight size={14} />
                   </Link>
                 </div>
@@ -490,7 +551,12 @@ function StudentDashboard() {
                 ) : (
                   <div className="announcements-list">
                     {alerts.map((alert) => (
-                      <div className="announcement-row" key={alert.id}>
+                      <Link
+                        className="announcement-row announcement-link"
+                        key={alert.id}
+                        to={`/academic-alerts/${alert.id}`}
+                        aria-label={`View details for ${alert.title}`}
+                      >
                         <span
                           className={`announcement-badge ${
                             alert.severity === "danger" ? "danger" : "warning"
@@ -501,13 +567,15 @@ function StudentDashboard() {
                         <div className="announcement-body">
                           <div className="announcement-top">
                             <strong>{alert.title}</strong>
-                            {alert.createdAt && (
-                              <span>{formatShortDate(alert.createdAt)}</span>
-                            )}
+                            <span>
+                              {[alert.semester, formatShortDate(alert.createdAt)]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
                           </div>
                           <p>{alert.message}</p>
                         </div>
-                      </div>
+                      </Link>
                     ))}
                   </div>
                 )}

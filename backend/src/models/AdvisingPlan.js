@@ -4,7 +4,7 @@ const advisingPlanSchema = new mongoose.Schema(
   {
     student: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Student",
       required: [true, "Student reference is required"],
       unique: true,
     },

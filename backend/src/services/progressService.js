@@ -1,9 +1,10 @@
-import { ROLE } from "../constants/roles.js";
 import Attendance from "../models/Attendance.js";
 import Course from "../models/Course.js";
 import Enrollment from "../models/Enrollment.js";
 import Grade, { PASSING_SCORE } from "../models/Grade.js";
-import User from "../models/User.js";
+import Student from "../models/Student.js";
+import { findUsersById } from "./userRepository.js";
+import { listQuarantinedAcademicRecords } from "./quarantinedAcademicRecords.js";
 import { escapeRegex } from "../utils/courseAccess.js";
 
 /**
@@ -33,6 +34,47 @@ function roundOneDecimal(value) {
 
 function roundTwoDecimals(value) {
   return Number(value.toFixed(2));
+}
+
+export function summarizeUnresolvedAcademicRecords(records) {
+  const byCollection = {
+    enrollments: 0,
+    grades: 0,
+    attendances: 0,
+    alerts: 0,
+  };
+  for (const record of records) {
+    if (Object.prototype.hasOwnProperty.call(byCollection, record.collectionName)) {
+      byCollection[record.collectionName] += 1;
+    }
+  }
+  return {
+    total: records.length,
+    byCollection,
+    records,
+  };
+}
+
+export function createUnresolvedStudentProgressError(studentId, unresolvedRecords) {
+  const matches = unresolvedRecords.filter(
+    (record) => record.studentReferenceId === String(studentId).toLowerCase()
+  );
+  if (matches.length === 0) return null;
+  return {
+    error: {
+      status: 409,
+      code: "STUDENT_REFERENCE_UNRESOLVED",
+      message:
+        "This student ID has quarantined academic records but no student account.",
+      referenceId: String(studentId),
+      unresolvedRecords: matches,
+    },
+  };
+}
+
+async function unresolvedStudentResult(studentId, semester) {
+  const unresolvedRecords = await listQuarantinedAcademicRecords({ semester });
+  return createUnresolvedStudentProgressError(studentId, unresolvedRecords);
 }
 
 export function getValidCreditHours(rawHours) {
@@ -323,17 +365,20 @@ async function fetchStudentAcademicRecords(studentId, semester) {
 }
 
 export async function getStudentProgress(studentId, { semester } = {}) {
-  const student = await User.findById(studentId);
+  const student = await Student.findById(studentId);
   if (!student) {
+    const unresolved = await unresolvedStudentResult(studentId, semester);
+    if (unresolved) return unresolved;
+    const matchingAccounts = await findUsersById(studentId);
+    if (matchingAccounts.length > 0) {
+      return {
+        error: {
+          status: 400,
+          message: "Academic progress is only available for Student accounts.",
+        },
+      };
+    }
     return { error: { status: 404, message: "Student not found." } };
-  }
-  if (student.role !== ROLE.STUDENT) {
-    return {
-      error: {
-        status: 400,
-        message: "Academic progress is only available for Student accounts.",
-      },
-    };
   }
 
   const normalizedSemester =
@@ -360,17 +405,20 @@ export async function getStudentCourseProgress(
   courseId,
   { semester } = {}
 ) {
-  const student = await User.findById(studentId);
+  const student = await Student.findById(studentId);
   if (!student) {
+    const unresolved = await unresolvedStudentResult(studentId, semester);
+    if (unresolved) return unresolved;
+    const matchingAccounts = await findUsersById(studentId);
+    if (matchingAccounts.length > 0) {
+      return {
+        error: {
+          status: 400,
+          message: "Academic progress is only available for Student accounts.",
+        },
+      };
+    }
     return { error: { status: 404, message: "Student not found." } };
-  }
-  if (student.role !== ROLE.STUDENT) {
-    return {
-      error: {
-        status: 400,
-        message: "Academic progress is only available for Student accounts.",
-      },
-    };
   }
 
   const course = await Course.findById(courseId);
@@ -514,10 +562,14 @@ export async function getAdvisorProgressOverview({ semester } = {}) {
       ? semester.trim()
       : null;
 
-  const activeStudents = await User.find({
-    role: ROLE.STUDENT,
-    isActive: true,
-  }).sort({ fullName: 1 });
+  const activeStudents = await Student.find({ isActive: true }).sort({
+    fullName: 1,
+  });
+  const quarantinedRecords = await listQuarantinedAcademicRecords({
+    semester: normalizedSemester,
+  });
+  const unresolvedAcademicRecords =
+    summarizeUnresolvedAcademicRecords(quarantinedRecords);
 
   if (activeStudents.length === 0) {
     return {
@@ -526,6 +578,7 @@ export async function getAdvisorProgressOverview({ semester } = {}) {
         totalStudents: 0,
         averageProgress: 0,
         students: [],
+        unresolvedAcademicRecords,
       },
     };
   }
@@ -555,5 +608,10 @@ export async function getAdvisorProgressOverview({ semester } = {}) {
     semester: normalizedSemester,
   });
 
-  return { data };
+  return {
+    data: {
+      ...data,
+      unresolvedAcademicRecords,
+    },
+  };
 }

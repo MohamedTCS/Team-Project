@@ -1,6 +1,11 @@
 import mongoose from "mongoose";
 import { ROLE } from "../constants/roles.js";
-import User from "../models/User.js";
+import {
+  createUserWithIdentity,
+  findUsersById,
+  isEmailClaimed,
+  USER_MODEL_BY_ROLE,
+} from "../services/userRepository.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STAFF_ROLES = Object.freeze([ROLE.INSTRUCTOR, ROLE.ADVISOR]);
@@ -20,9 +25,13 @@ function formatStaffUser(user) {
 
 export async function listStaff(_req, res, next) {
   try {
-    const staff = await User.find({
-      role: { $in: STAFF_ROLES },
-    }).sort({ createdAt: -1 });
+    const [instructors, advisors] = await Promise.all([
+      USER_MODEL_BY_ROLE[ROLE.INSTRUCTOR].find({}),
+      USER_MODEL_BY_ROLE[ROLE.ADVISOR].find({}),
+    ]);
+    const staff = [...instructors, ...advisors].sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
 
     return res.status(200).json({
       status: "success",
@@ -73,7 +82,7 @@ export async function createStaffAccount(req, res, next) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = await User.findOne({ email: normalizedEmail });
+    const existing = await isEmailClaimed(normalizedEmail);
     if (existing) {
       return res.status(409).json({
         status: "error",
@@ -81,7 +90,7 @@ export async function createStaffAccount(req, res, next) {
       });
     }
 
-    const created = await User.create({
+    const created = await createUserWithIdentity({
       fullName: fullName.trim(),
       email: normalizedEmail,
       password,
@@ -104,7 +113,14 @@ export async function createStaffAccount(req, res, next) {
 
 export async function listAllUsers(_req, res, next) {
   try {
-    const users = await User.find({}).sort({ fullName: 1 });
+    const usersByRole = await Promise.all(
+      Object.values(USER_MODEL_BY_ROLE).map((UserModel) =>
+        UserModel.find({})
+      )
+    );
+    const users = usersByRole.flat().sort((a, b) =>
+      a.fullName.localeCompare(b.fullName)
+    );
 
     return res.status(200).json({
       status: "success",
@@ -156,13 +172,21 @@ export async function resetUserPassword(req, res, next) {
       });
     }
 
-    const targetUser = await User.findById(id);
-    if (!targetUser) {
+    const matches = await findUsersById(id);
+    if (matches.length === 0) {
       return res.status(404).json({
         status: "error",
         message: "User account not found.",
       });
     }
+    if (matches.length > 1) {
+      return res.status(409).json({
+        status: "error",
+        message: "User ID matches more than one role collection.",
+      });
+    }
+
+    const targetUser = matches[0].user;
 
     targetUser.password = newPassword;
     await targetUser.save();

@@ -6,12 +6,20 @@ import Alert, {
   ALERT_STATUSES,
   RISK_TYPES,
 } from "../models/Alert.js";
-import User from "../models/User.js";
+import Advisor from "../models/Advisor.js";
 import {
+  buildRiskFactorDetails,
   evaluateAllStudentsRisk,
   evaluateStudentRisk,
+  getRiskRelevantCourses,
   getAdvisorRiskSummary,
 } from "../services/riskService.js";
+import { getStudentProgress } from "../services/progressService.js";
+import {
+  getQuarantinedAcademicRecord,
+  getStudentReferenceStatus,
+  quarantinedWriteConflict,
+} from "../services/quarantinedAcademicRecords.js";
 import { escapeRegex } from "../utils/courseAccess.js";
 
 const STUDENT_SELECT = "fullName email studentId department academicLevel";
@@ -50,10 +58,11 @@ function formatUserRef(userDoc) {
   };
 }
 
-function formatAlertResponse(alertDoc) {
+export async function formatAlertResponse(alertDoc, db) {
   return {
     id: alertDoc._id,
     student: formatUserRef(alertDoc.student),
+    studentReference: await getStudentReferenceStatus("alerts", alertDoc, db),
     semester: alertDoc.semester,
     riskType: alertDoc.riskType,
     severity: alertDoc.severity,
@@ -78,6 +87,33 @@ function formatAlertResponse(alertDoc) {
     resolvedAt: alertDoc.resolvedAt,
     createdAt: alertDoc.createdAt,
     updatedAt: alertDoc.updatedAt,
+  };
+}
+
+async function formatAlertDetailsResponse(alertDoc) {
+  const alert = await formatAlertResponse(alertDoc);
+  const reasons = Array.isArray(alert.reasons) ? alert.reasons : [];
+  let progressData = null;
+
+  if (alert.student?.id && !alert.studentReference) {
+    const semester =
+      typeof alert.semester === "string" &&
+      alert.semester.trim().toLowerCase() !== "all"
+        ? alert.semester.trim()
+        : undefined;
+    const progressResult = await getStudentProgress(String(alert.student.id), {
+      semester,
+    });
+    progressData = progressResult?.data || null;
+  }
+
+  return {
+    ...alert,
+    riskFactorDetails: buildRiskFactorDetails(reasons, alert.metrics || {}),
+    courseDetailsAvailable: Boolean(progressData),
+    affectedCourses: progressData
+      ? getRiskRelevantCourses(progressData.courses || [], reasons)
+      : [],
   };
 }
 
@@ -116,7 +152,9 @@ export async function evaluateAlerts(req, res, next) {
         status: "success",
         message: "Student risk evaluation completed.",
         ...result.data,
-        alert: result.data.alert ? formatAlertResponse(result.data.alert) : null,
+        alert: result.data.alert
+          ? await formatAlertResponse(result.data.alert)
+          : null,
       });
     }
 
@@ -229,7 +267,7 @@ export async function getAlerts(req, res, next) {
     return res.status(200).json({
       status: "success",
       count: alerts.length,
-      alerts: alerts.map(formatAlertResponse),
+      alerts: await Promise.all(alerts.map(formatAlertResponse)),
     });
   } catch (error) {
     return next(error);
@@ -287,7 +325,7 @@ export async function getAlertById(req, res, next) {
 
     return res.status(200).json({
       status: "success",
-      alert: formatAlertResponse(alert),
+      alert: await formatAlertDetailsResponse(alert),
     });
   } catch (error) {
     return next(error);
@@ -336,6 +374,17 @@ export async function updateAlert(req, res, next) {
         status: "error",
         message: "Alert not found.",
       });
+    }
+
+    const quarantine = await getQuarantinedAcademicRecord(
+      "alerts",
+      existingAlert
+    );
+    const quarantineConflict = quarantinedWriteConflict("alert", quarantine);
+    if (quarantineConflict) {
+      return res
+        .status(quarantineConflict.statusCode)
+        .json(quarantineConflict.body);
     }
 
     const now = new Date();
@@ -420,14 +469,14 @@ export async function updateAlert(req, res, next) {
           });
         }
 
-        const advisorUser = await User.findById(body.assignedAdvisor);
+        const advisorUser = await Advisor.findById(body.assignedAdvisor);
         if (!advisorUser) {
           return res.status(404).json({
             status: "error",
             message: "Assigned advisor not found.",
           });
         }
-        if (advisorUser.role !== ROLE.ADVISOR || !advisorUser.isActive) {
+        if (!advisorUser.isActive) {
           return res.status(400).json({
             status: "error",
             message: "assignedAdvisor must be an active Advisor account.",
@@ -506,7 +555,7 @@ export async function updateAlert(req, res, next) {
     return res.status(200).json({
       status: "success",
       message: "Alert updated successfully.",
-      alert: formatAlertResponse(updated),
+      alert: await formatAlertResponse(updated),
     });
   } catch (error) {
     if (error.code === 11000) {

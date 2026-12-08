@@ -29,6 +29,7 @@ import {
   setAuthSession,
 } from "../../utils/auth";
 import { apiRequest, resolveAssetUrl } from "../../services/api";
+import { getActiveAlertNotifications } from "../../utils/alertNotifications";
 import "./Navbar.css";
 
 const NAV_ICONS = {
@@ -94,11 +95,7 @@ function Navbar() {
     apiRequest("/api/alerts")
       .then((data) => {
         if (!active) return;
-        const list = data?.alerts || [];
-        const activeList = list.filter(
-          (a) => a.status === "open" || a.status === "in_review" || !a.status
-        );
-        setAlerts(activeList.length > 0 ? activeList : list);
+        setAlerts(getActiveAlertNotifications(data?.alerts || []));
       })
       .catch(() => {
         if (active) setAlerts([]);
@@ -335,18 +332,35 @@ function Navbar() {
                         {alerts.slice(0, 4).map((a) => (
                           <li key={a.id}>
                             <Link
-                              to={getDashboardPath(role)}
+                              to={
+                                a.id
+                                  ? `/academic-alerts/${a.id}`
+                                  : "/academic-alerts"
+                              }
                               onClick={() => setNotifOpen(false)}
                             >
                               <Award size={15} />
                               <div>
                                 <strong>{a.title}</strong>
                                 <span>{a.message}</span>
+                                <span className="topbar-notif-meta">
+                                  {a.semester || "All semesters"} ·{" "}
+                                  {a.status || "open"}
+                                </span>
                               </div>
                             </Link>
                           </li>
                         ))}
                       </ul>
+                    )}
+                    {alerts.length > 0 && (
+                      <Link
+                        className="topbar-notif-all"
+                        to="/academic-alerts"
+                        onClick={() => setNotifOpen(false)}
+                      >
+                        View all alerts
+                      </Link>
                     )}
                   </div>
                 )}

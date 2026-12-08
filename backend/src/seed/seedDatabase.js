@@ -11,9 +11,13 @@ import {
   Enrollment,
   ensureDatabaseIndexes,
   Grade,
-  User,
+  UserIdentity,
 } from "../models/index.js";
 import { evaluateStudentRisk } from "../services/riskService.js";
+import {
+  createUserWithIdentity,
+  USER_MODEL_BY_ROLE,
+} from "../services/userRepository.js";
 
 dotenv.config();
 
@@ -192,9 +196,15 @@ async function cleanPreviousDemoData() {
   );
   const demoCourseCodes = DEMO_COURSES.map((c) => c.code);
 
-  const existingUsers = await User.find({
+  const userFilter = {
     $or: [{ email: { $in: demoEmails } }, { studentId: { $in: demoStudentIds } }],
-  }).select("_id");
+  };
+  const usersByRole = await Promise.all(
+    Object.values(USER_MODEL_BY_ROLE).map((UserModel) =>
+      UserModel.find(userFilter).select("_id email")
+    )
+  );
+  const existingUsers = usersByRole.flat();
   const existingCourses = await Course.find({
     code: { $in: demoCourseCodes },
   }).select("_id");
@@ -223,21 +233,23 @@ async function cleanPreviousDemoData() {
       ...(courseIds.length > 0
         ? [Course.deleteMany({ _id: { $in: courseIds } })]
         : []),
-      ...(userIds.length > 0
-        ? [User.deleteMany({ _id: { $in: userIds } })]
-        : []),
+      ...Object.values(USER_MODEL_BY_ROLE).map((UserModel) =>
+        UserModel.deleteMany({ _id: { $in: userIds } })
+      ),
     ]);
   }
+
+  await UserIdentity.deleteMany({ email: { $in: demoEmails } });
 }
 
 export async function seedDatabase({ quiet = false } = {}) {
   await ensureDatabaseIndexes();
   await cleanPreviousDemoData();
 
-  // Create users sequentially with User.create so bcrypt pre-save hooks run.
+  // Create users sequentially so the role-specific password hooks run.
   const usersByKey = {};
   for (const spec of DEMO_USERS) {
-    const userDoc = await User.create({
+    const userDoc = await createUserWithIdentity({
       fullName: spec.fullName,
       email: spec.email,
       password: DEMO_PASSWORD,
@@ -268,6 +280,7 @@ export async function seedDatabase({ quiet = false } = {}) {
       topics: spec.topics,
       schedule: spec.schedule,
       createdBy: advisor._id,
+      createdByModel: advisor.role,
     });
     coursesByCode[spec.code] = courseDoc;
   }
@@ -387,6 +400,7 @@ export async function seedDatabase({ quiet = false } = {}) {
       status: spec.status,
       progress: spec.progress,
       enrolledBy: spec.enrolledBy,
+      enrolledByModel: advisor.role,
     });
     enrollmentCount += 1;
 

@@ -4,6 +4,11 @@ import Attendance, { ATTENDANCE_STATUSES } from "../models/Attendance.js";
 import Course from "../models/Course.js";
 import Enrollment from "../models/Enrollment.js";
 import {
+  getQuarantinedAcademicRecord,
+  getStudentReferenceStatus,
+  quarantinedWriteConflict,
+} from "../services/quarantinedAcademicRecords.js";
+import {
   escapeRegex,
   getInstructorCourseIds,
   isCourseTaughtByUser,
@@ -33,7 +38,7 @@ function getId(value) {
   return value._id ? String(value._id) : String(value);
 }
 
-function formatAttendanceResponse(record) {
+export async function formatAttendanceResponse(record, db) {
   const student =
     record.student && record.student.fullName
       ? {
@@ -82,6 +87,7 @@ function formatAttendanceResponse(record) {
     id: record._id,
     enrollment,
     student,
+    studentReference: await getStudentReferenceStatus("attendances", record, db),
     course,
     semester: record.semester,
     date: record.date,
@@ -226,6 +232,17 @@ async function insertAttendanceBatch(docsToInsert) {
 export async function createAttendance(req, res, next) {
   try {
     const body = req.body || {};
+    const courseId = body.courseId ?? body.course;
+
+    if (
+      typeof courseId !== "string" ||
+      !mongoose.isValidObjectId(courseId)
+    ) {
+      return res.status(400).json({
+        status: "error",
+        message: "A valid courseId is required.",
+      });
+    }
 
     if (
       body.enrollment !== undefined &&
@@ -309,6 +326,20 @@ export async function createAttendance(req, res, next) {
       });
     }
 
+    const quarantine = await getQuarantinedAcademicRecord(
+      "enrollments",
+      enrollment
+    );
+    const quarantineConflict = quarantinedWriteConflict(
+      "enrollment",
+      quarantine
+    );
+    if (quarantineConflict) {
+      return res
+        .status(quarantineConflict.statusCode)
+        .json(quarantineConflict.body);
+    }
+
     if (hasEnrollmentConflict(body, enrollment)) {
       return res.status(400).json({
         status: "error",
@@ -355,7 +386,7 @@ export async function createAttendance(req, res, next) {
     return res.status(201).json({
       status: "success",
       message: "Attendance recorded successfully.",
-      record: formatAttendanceResponse(populated || created),
+      record: await formatAttendanceResponse(populated || created),
     });
   } catch (error) {
     return next(error);
@@ -493,6 +524,36 @@ export async function createBulkAttendance(req, res, next) {
       });
     }
 
+    const quarantinedEnrollments = (
+      await Promise.all(
+        enrollments.map(async (enrollment) => {
+          const quarantine = await getQuarantinedAcademicRecord(
+            "enrollments",
+            enrollment
+          );
+          return quarantine
+            ? {
+                enrollmentId: String(enrollment._id),
+                studentReference: {
+                  id: quarantine.referenceId,
+                  status: quarantine.status,
+                  label: quarantine.label,
+                },
+              }
+            : null;
+        })
+      )
+    ).filter(Boolean);
+    if (quarantinedEnrollments.length > 0) {
+      return res.status(409).json({
+        status: "error",
+        code: "ACADEMIC_RECORD_QUARANTINED",
+        message:
+          "Attendance cannot be recorded for enrollments with unresolved student references.",
+        quarantinedEnrollments,
+      });
+    }
+
     const enrollmentErrors = [];
     for (const item of normalizedItems) {
       const enrollment = enrollmentMap.get(item.enrollmentId);
@@ -563,7 +624,7 @@ export async function createBulkAttendance(req, res, next) {
       status: "success",
       message: "Bulk attendance recorded successfully.",
       count: finalRecords.length,
-      records: finalRecords.map(formatAttendanceResponse),
+      records: await Promise.all(finalRecords.map(formatAttendanceResponse)),
     });
   } catch (error) {
     return next(error);
@@ -671,7 +732,7 @@ export async function getAttendance(req, res, next) {
       count: records.length,
       summary: computeAttendanceSummary(records),
       byCourse: computeByCourseBreakdown(records),
-      records: records.map(formatAttendanceResponse),
+      records: await Promise.all(records.map(formatAttendanceResponse)),
     });
   } catch (error) {
     return next(error);
@@ -725,7 +786,7 @@ export async function getAttendanceById(req, res, next) {
 
     return res.status(200).json({
       status: "success",
-      record: formatAttendanceResponse(record),
+      record: await formatAttendanceResponse(record),
     });
   } catch (error) {
     return next(error);
@@ -773,6 +834,20 @@ export async function updateAttendance(req, res, next) {
         message:
           "Access denied. Instructors can only update attendance for courses they teach.",
       });
+    }
+
+    const quarantine = await getQuarantinedAcademicRecord(
+      "attendances",
+      existing
+    );
+    const quarantineConflict = quarantinedWriteConflict(
+      "attendance record",
+      quarantine
+    );
+    if (quarantineConflict) {
+      return res
+        .status(quarantineConflict.statusCode)
+        .json(quarantineConflict.body);
     }
 
     const hasStatus = body.status !== undefined;
@@ -832,7 +907,7 @@ export async function updateAttendance(req, res, next) {
     return res.status(200).json({
       status: "success",
       message: "Attendance updated successfully.",
-      record: formatAttendanceResponse(updated),
+      record: await formatAttendanceResponse(updated),
     });
   } catch (error) {
     return next(error);

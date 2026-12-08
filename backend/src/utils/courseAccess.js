@@ -1,32 +1,21 @@
 import Course from "../models/Course.js";
+import { ROLE } from "../constants/roles.js";
 
 export function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export function isCourseTaughtByUser(course, user) {
-  if (!course || !user) return false;
-  if (course.instructorId) {
-    return String(course.instructorId) === String(user._id);
-  }
-  if (typeof user.fullName === "string" && user.fullName.trim() !== "") {
-    return (
-      String(course.instructor || "").trim().toLowerCase() ===
-      user.fullName.trim().toLowerCase()
-    );
-  }
-  return false;
+  return Boolean(
+    course?.instructorId &&
+      user?.role === ROLE.INSTRUCTOR &&
+      user?._id &&
+      String(course.instructorId) === String(user._id)
+  );
 }
 
 export async function getInstructorCourseIds(user) {
-  const conditions = [{ instructorId: user._id }];
-  if (typeof user.fullName === "string" && user.fullName.trim() !== "") {
-    conditions.push({
-      instructorId: { $in: [null, undefined] },
-      instructor: new RegExp(`^${escapeRegex(user.fullName.trim())}$`, "i"),
-    });
-  }
-
-  const courses = await Course.find({ $or: conditions });
+  if (user?.role !== ROLE.INSTRUCTOR || !user?._id) return [];
+  const courses = await Course.find({ instructorId: user._id });
   return courses.map((course) => course._id);
 }

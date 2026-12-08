@@ -1,66 +1,84 @@
 .student-dashboard {
-  min-height: calc(100vh - 74px);
-  background: var(--bg-main);
+  min-height: calc(100vh - var(--topbar-height, 74px));
+  background:
+    radial-gradient(ellipse at 9% 0%, rgba(37, 99, 235, 0.1), transparent 34%),
+    radial-gradient(ellipse at 94% 14%, rgba(124, 58, 237, 0.09), transparent 30%),
+    var(--bg-main);
   color: var(--text-main);
-  padding: 20px 28px 36px;
+  padding: 26px 30px 38px;
 }
 
 .student-dashboard .dashboard-container {
   max-width: 1240px;
+  width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
 /* Row 1: Hero Banner + 3 KPI Cards */
 .student-hero-row {
   display: grid;
-  grid-template-columns: 2.05fr 1fr 1fr 1fr;
-  gap: 18px;
+  grid-template-columns: minmax(0, 2.05fr) repeat(3, minmax(0, 1fr));
+  gap: 16px;
   align-items: stretch;
 }
 
 .student-welcome-banner {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-lg);
-  padding: 24px 26px;
-  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 52%, #6D28D9 100%);
-  border: 1px solid rgba(96, 165, 250, 0.3);
+  border-radius: var(--radius-xl, 24px);
+  padding: 28px 30px;
+  background:
+    radial-gradient(ellipse at 88% 18%, rgba(139, 92, 246, 0.28), transparent 42%),
+    linear-gradient(125deg, #142643 0%, #12213A 55%, #1B1B3B 100%);
+  border: 1px solid rgba(96, 165, 250, 0.24);
   color: #ffffff;
-  box-shadow: 0 12px 32px rgba(37, 99, 235, 0.25), 0 0 28px rgba(139, 92, 246, 0.16);
+  box-shadow: var(--shadow-glass, var(--shadow-md));
   display: flex;
   align-items: center;
+  isolation: isolate;
+}
+
+.student-welcome-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(115deg, rgba(59, 130, 246, 0.13), transparent 56%);
+  pointer-events: none;
 }
 
 .welcome-banner-content {
   position: relative;
   z-index: 1;
-  max-width: 340px;
+  max-width: 380px;
 }
 
 .welcome-eyebrow {
   display: block;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: rgba(248, 250, 252, 0.88);
-  margin-bottom: 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #B8C8E2;
+  margin-bottom: 7px;
 }
 
 .student-welcome-banner h1 {
   color: #ffffff;
-  font-size: 2rem;
+  font-size: clamp(1.8rem, 3vw, 2.25rem);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 0 0 8px;
+  letter-spacing: -0.035em;
+  margin: 0 0 10px;
 }
 
 .student-welcome-banner p {
-  color: rgba(226, 232, 240, 0.9);
-  font-size: 0.86rem;
-  line-height: 1.45;
-  margin: 0 0 18px;
+  color: #C0CEE2;
+  font-size: 0.91rem;
+  line-height: 1.6;
+  margin: 0 0 20px;
 }
 
 .welcome-meta-inline {
@@ -74,53 +92,63 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(11, 17, 32, 0.45);
-  backdrop-filter: blur(8px);
+  padding: 10px 16px;
+  border-radius: 13px;
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(124, 58, 237, 0.22));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: #ffffff;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.18s ease,
+    box-shadow 0.2s ease;
 }
 
 .welcome-cta-btn:hover {
-  background: #ffffff;
-  color: #1E3A8A;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+  background: linear-gradient(135deg, #2563EB, #7C3AED);
+  border-color: transparent;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28), 0 0 18px rgba(124, 58, 237, 0.2);
 }
 
 .welcome-watermark {
   position: absolute;
-  right: 12px;
-  bottom: 0;
-  width: 170px;
-  height: 130px;
+  right: 18px;
+  bottom: 3px;
+  width: 178px;
+  height: 138px;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.56;
 }
 
 /* KPI Cards */
 .kpi-card {
-  background: var(--bg-card);
+  min-width: 0;
+  background: var(--surface-glass, var(--bg-card));
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.035);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .kpi-card:hover {
-  border-color: var(--primary-border);
+  border-color: rgba(96, 165, 250, 0.5);
   transform: translateY(-2px);
-  box-shadow: var(--shadow-md), var(--glow-blue);
+  box-shadow: var(--shadow-md), var(--glow-blue), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .kpi-icon-box {
@@ -136,11 +164,11 @@
 }
 
 .kpi-main h2 {
-  font-size: 1.9rem;
+  font-size: clamp(1.65rem, 2.2vw, 2rem);
   font-weight: 700;
   color: var(--text-main);
   margin: 0 0 2px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
 }
 
 .kpi-main p {
@@ -206,29 +234,31 @@
 /* Middle & Bottom Grids */
 .student-middle-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
 }
 
 .student-bottom-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .dashboard-panel {
-  background: var(--bg-card);
+  min-width: 0;
+  background: var(--surface-glass, var(--bg-card));
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 22px 24px;
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-xl, 24px);
+  padding: 24px;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.035);
   display: flex;
   flex-direction: column;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dashboard-panel:hover {
-  border-color: var(--border-light);
+  border-color: rgba(96, 122, 161, 0.68);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .panel-header {
@@ -236,7 +266,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .panel-title-wrap {
@@ -248,7 +278,7 @@
 .panel-title-icon {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   color: var(--primary-light);
@@ -259,25 +289,28 @@
 
 .panel-header h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 700;
   color: var(--text-main);
 }
 
 .panel-filter-select {
-  padding: 6px 12px;
-  border-radius: 999px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 11px;
   border: 1px solid var(--border-light);
-  background: var(--bg-input);
+  background: rgba(15, 23, 42, 0.74);
   color: var(--text-main);
   font-size: 0.82rem;
   font-weight: 600;
-  outline: none;
   cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.panel-filter-select:focus {
-  border-color: var(--primary);
+.panel-filter-select:focus-visible {
+  border-color: var(--primary-light);
+  outline: 3px solid rgba(167, 139, 250, 0.52);
+  outline-offset: 2px;
 }
 
 .panel-see-all {
@@ -288,12 +321,19 @@
   font-weight: 600;
   color: var(--primary-light);
   text-decoration: none;
-  transition: color 0.16s ease;
+  transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .panel-see-all:hover {
   color: #93C5FD;
-  text-decoration: underline;
+  transform: translateX(2px);
+}
+
+.panel-see-all:focus-visible,
+.welcome-cta-btn:focus-visible,
+.course-progress-row:focus-visible {
+  outline: 3px solid #A78BFA;
+  outline-offset: 3px;
 }
 
 /* Unavailable / Honest Empty Notice */
@@ -302,8 +342,8 @@
   align-items: flex-start;
   gap: 12px;
   padding: 20px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.55);
+  border-radius: var(--radius-md);
+  background: var(--surface-glass-soft, rgba(15, 23, 42, 0.55));
   border: 1px dashed var(--border-light);
   color: var(--text-secondary);
   margin: auto 0;
@@ -338,20 +378,23 @@
 .course-progress-row {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(170px, 1.1fr) minmax(140px, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(130px, 1fr);
   align-items: center;
   gap: 14px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 13px;
   border: 1px solid transparent;
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.16s ease;
 }
 
 .course-progress-row:hover {
-  background: var(--bg-elevated);
+  background: rgba(30, 47, 75, 0.62);
   border-color: var(--primary-border);
   transform: translateX(2px);
 }
@@ -434,16 +477,27 @@
   display: flex;
   align-items: flex-start;
   gap: 13px;
-  padding: 13px 14px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.5);
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(15, 25, 45, 0.6);
   border: 1px solid var(--border);
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.announcement-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.announcement-link:focus-visible {
+  outline: 3px solid var(--primary-light);
+  outline-offset: 3px;
 }
 
 .announcement-row:hover {
-  background: var(--bg-elevated);
+  background: rgba(30, 47, 75, 0.62);
   border-color: var(--border-light);
+  transform: translateY(-1px);
 }
 
 .announcement-badge {
@@ -505,7 +559,7 @@
 /* Footer */
 .student-footer {
   text-align: center;
-  padding: 10px 0 0;
+  padding: 8px 0 0;
   color: var(--text-muted);
   font-size: 0.82rem;
 }
@@ -513,7 +567,7 @@
 /* Responsive */
 @media (max-width: 1180px) {
   .student-hero-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .student-welcome-banner {
@@ -526,23 +580,142 @@
   .student-bottom-grid {
     grid-template-columns: 1fr;
   }
+
+  .student-dashboard {
+    padding-right: 22px;
+    padding-left: 22px;
+  }
 }
 
 @media (max-width: 600px) {
   .student-dashboard {
-    padding: 14px 14px 28px;
+    padding: 16px 14px 28px;
+  }
+
+  .student-dashboard .dashboard-container {
+    gap: 16px;
   }
 
   .student-hero-row {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .student-welcome-banner {
+    min-height: 220px;
+    padding: 24px 22px;
+  }
+
+  .welcome-banner-content {
+    max-width: 100%;
+  }
+
+  .welcome-watermark {
+    right: -2px;
+    bottom: -8px;
+    width: 126px;
+    opacity: 0.3;
+  }
+
+  .kpi-card {
+    min-height: 176px;
+    padding: 18px;
+  }
+
+  .student-middle-grid,
+  .student-bottom-grid {
+    gap: 12px;
+  }
+
+  .dashboard-panel {
+    padding: 19px 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  .panel-header {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .panel-title-wrap {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .panel-header h2 {
+    font-size: 0.98rem;
+  }
+
+  .panel-title-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+
+  .panel-filter-select {
+    flex-shrink: 0;
+    padding: 7px 9px;
+    font-size: 0.76rem;
+  }
+
+  .panel-see-all {
+    flex-shrink: 0;
+    font-size: 0.78rem;
   }
 
   .course-progress-row {
     grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 11px 10px;
   }
 
-  .welcome-watermark {
-    opacity: 0.35;
-    width: 130px;
+  .course-row-bar-wrap {
+    padding-left: 44px;
+  }
+
+  .announcement-row {
+    gap: 10px;
+    padding: 12px 10px;
+  }
+
+  .announcement-top {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .panel-unavailable-box {
+    padding: 15px 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .student-dashboard {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .student-welcome-banner {
+    padding: 22px 18px;
+  }
+
+  .panel-header {
+    flex-wrap: wrap;
+  }
+
+  .panel-filter-select {
+    margin-left: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .welcome-cta-btn,
+  .panel-filter-select,
+  .panel-see-all,
+  .course-progress-row,
+  .announcement-row,
+  .kpi-progress-fill {
+    transition: none;
   }
 }

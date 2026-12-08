@@ -1,4 +1,4 @@
-import User from "../models/User.js";
+import { getUserModel } from "../services/userRepository.js";
 import { verifyToken } from "../utils/jwt.js";
 
 export async function protect(req, res, next) {
@@ -36,11 +36,26 @@ export async function protect(req, res, next) {
       return next(error);
     }
 
-    const user = await User.findById(decoded.id);
+    const UserModel = getUserModel(decoded.role);
+    if (!UserModel) {
+      return res.status(401).json({
+        status: "error",
+        message: "Not authorized. Invalid or expired token.",
+      });
+    }
+
+    const user = await UserModel.findById(decoded.id);
     if (!user) {
       return res.status(401).json({
         status: "error",
         message: "Not authorized. User no longer exists.",
+      });
+    }
+
+    if (user.role !== decoded.role) {
+      return res.status(401).json({
+        status: "error",
+        message: "Not authorized. Invalid or expired token.",
       });
     }
 

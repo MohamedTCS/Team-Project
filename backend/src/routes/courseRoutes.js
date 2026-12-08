@@ -29,21 +29,21 @@ router.get(
   getCourseById
 );
 
-router.post("/", authorizeRoles(ROLE.INSTRUCTOR, ROLE.ADVISOR), createCourse);
+router.post("/", authorizeRoles(ROLE.INSTRUCTOR), createCourse);
 
 router.put(
   "/:id",
-  authorizeRoles(ROLE.INSTRUCTOR, ROLE.ADVISOR),
+  authorizeRoles(ROLE.INSTRUCTOR),
   updateCourse
 );
 
 router.patch(
   "/:id",
-  authorizeRoles(ROLE.INSTRUCTOR, ROLE.ADVISOR),
+  authorizeRoles(ROLE.INSTRUCTOR),
   updateCourse
 );
 
-router.delete("/:id", authorizeRoles(ROLE.ADVISOR), deleteCourse);
+router.delete("/:id", authorizeRoles(ROLE.INSTRUCTOR), deleteCourse);
 
 router.get(
   "/:courseId/reviews",

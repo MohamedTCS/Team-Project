@@ -12,9 +12,10 @@ export async function getMyProgress(req, res, next) {
     });
 
     if (result.error) {
-      return res.status(result.error.status).json({
+      const { status, ...errorResponse } = result.error;
+      return res.status(status).json({
         status: "error",
-        message: result.error.message,
+        ...errorResponse,
       });
     }
 
@@ -43,9 +44,10 @@ export async function getMyCourseProgress(req, res, next) {
     });
 
     if (result.error) {
-      return res.status(result.error.status).json({
+      const { status, ...errorResponse } = result.error;
+      return res.status(status).json({
         status: "error",
-        message: result.error.message,
+        ...errorResponse,
       });
     }
 
@@ -74,9 +76,10 @@ export async function getStudentProgressById(req, res, next) {
     });
 
     if (result.error) {
-      return res.status(result.error.status).json({
+      const { status, ...errorResponse } = result.error;
+      return res.status(status).json({
         status: "error",
-        message: result.error.message,
+        ...errorResponse,
       });
     }
 
@@ -112,9 +115,10 @@ export async function getStudentCourseProgressById(req, res, next) {
     });
 
     if (result.error) {
-      return res.status(result.error.status).json({
+      const { status, ...errorResponse } = result.error;
+      return res.status(status).json({
         status: "error",
-        message: result.error.message,
+        ...errorResponse,
       });
     }
 

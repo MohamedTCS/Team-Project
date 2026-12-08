@@ -2,7 +2,12 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import { ROLE } from "../constants/roles.js";
-import User from "../models/User.js";
+import Admin from "../models/Admin.js";
+import UserIdentity from "../models/UserIdentity.js";
+import {
+  createUserWithIdentity,
+  isEmailClaimed,
+} from "../services/userRepository.js";
 
 dotenv.config();
 
@@ -35,21 +40,23 @@ async function bootstrapAdmin() {
   }
 
   try {
-    const existingAdmin = await User.exists({ role: ROLE.ADMIN });
+    await Promise.all([Admin.init(), UserIdentity.init()]);
+
+    const existingAdmin = await Admin.exists({});
     if (existingAdmin) {
       console.error("Bootstrap refused: an Admin account already exists.");
       process.exitCode = 1;
       return;
     }
 
-    const existingEmail = await User.exists({ email });
+    const existingEmail = await isEmailClaimed(email);
     if (existingEmail) {
       console.error("Bootstrap refused: an account with ADMIN_EMAIL already exists.");
       process.exitCode = 1;
       return;
     }
 
-    await User.create({
+    await createUserWithIdentity({
       fullName,
       email,
       password,

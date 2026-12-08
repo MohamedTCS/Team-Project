@@ -1,5 +1,10 @@
 import { useState } from "react";
 import { apiRequest } from "../../services/api";
+import {
+  getActiveCourseEnrollments,
+  getUnrecordedCourseEnrollments,
+  hasAttendanceForEnrollmentOnDate,
+} from "../../utils/instructorRecordFilters";
 import "./ManagementSection.css";
 
 const ATTENDANCE_STATUSES = ["Present", "Absent", "Late", "Excused"];
@@ -19,6 +24,7 @@ function AttendanceManagementSection({
   const todayStr = new Date().toISOString().slice(0, 10);
 
   // Single attendance state
+  const [singleCourseId, setSingleCourseId] = useState("");
   const [enrollmentId, setEnrollmentId] = useState("");
   const [date, setDate] = useState(todayStr);
   const [status, setStatus] = useState("Present");
@@ -33,10 +39,25 @@ function AttendanceManagementSection({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const activeEnrollments = enrollments.filter((e) => e.status === "enrolled");
-  const bulkEnrollments = activeEnrollments.filter(
-    (e) => String(e.course?.id || e.course) === String(bulkCourseId)
+  const singleEnrollments = getActiveCourseEnrollments(
+    enrollments,
+    singleCourseId
   );
+  const bulkCourseEnrollments = getActiveCourseEnrollments(
+    enrollments,
+    bulkCourseId
+  );
+  const bulkEnrollments = getUnrecordedCourseEnrollments(
+    enrollments,
+    attendanceRecords,
+    bulkCourseId,
+    bulkDate
+  );
+  const bulkAlreadyRecordedCount =
+    bulkCourseEnrollments.length - bulkEnrollments.length;
+  const singleAttendanceExists = enrollmentId
+    ? hasAttendanceForEnrollmentOnDate(attendanceRecords, enrollmentId, date)
+    : false;
 
   const isFutureDate = (dateValue) => {
     if (!dateValue) return true;
@@ -56,12 +77,17 @@ function AttendanceManagementSection({
       setError("Please select a valid date (not in the future).");
       return;
     }
+    if (singleAttendanceExists) {
+      setError("Attendance is already recorded for this student on this date.");
+      return;
+    }
 
     setSubmitting(true);
     try {
       await apiRequest("/api/attendance", {
         method: "POST",
         body: JSON.stringify({
+          courseId: singleCourseId,
           enrollmentId,
           date,
           status,
@@ -70,6 +96,7 @@ function AttendanceManagementSection({
       });
       setSuccess("Attendance recorded successfully.");
       setNotes("");
+      setEnrollmentId("");
       if (onRefresh) await onRefresh();
     } catch (err) {
       setError(err.message || "Failed to record attendance.");
@@ -91,8 +118,12 @@ function AttendanceManagementSection({
       setError("Please select a valid date (not in the future).");
       return;
     }
-    if (bulkEnrollments.length === 0) {
+    if (bulkCourseEnrollments.length === 0) {
       setError("No active enrollments found for the selected course.");
+      return;
+    }
+    if (bulkEnrollments.length === 0) {
+      setError("Attendance is already recorded for every student on this date.");
       return;
     }
 
@@ -156,17 +187,37 @@ function AttendanceManagementSection({
           <h3>Record Single Attendance</h3>
           <div className="mgmt-form-grid">
             <label>
-              Enrollment
+              Course
+              <select
+                value={singleCourseId}
+                onChange={(e) => {
+                  setSingleCourseId(e.target.value);
+                  setEnrollmentId("");
+                  setError("");
+                  setSuccess("");
+                }}
+                required
+              >
+                <option value="">Select a course first...</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.code} — {course.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Student
               <select
                 value={enrollmentId}
                 onChange={(e) => setEnrollmentId(e.target.value)}
+                disabled={!singleCourseId}
                 required
               >
-                <option value="">Select student & course...</option>
-                {activeEnrollments.map((enr) => (
+                <option value="">Select a student...</option>
+                {singleEnrollments.map((enr) => (
                   <option key={enr.id} value={enr.id}>
-                    {enr.student?.fullName || "Student"} —{" "}
-                    {enr.course?.code || "Course"} ({enr.semester})
+                    {enr.student?.fullName || "Student"} ({enr.semester})
                   </option>
                 ))}
               </select>
@@ -206,11 +257,26 @@ function AttendanceManagementSection({
           </div>
           <button
             type="submit"
-            disabled={submitting || activeEnrollments.length === 0}
+            disabled={
+              submitting ||
+              !singleCourseId ||
+              singleEnrollments.length === 0 ||
+              singleAttendanceExists
+            }
             className="ui-btn-primary"
           >
             {submitting ? "Recording..." : "Record Attendance"}
           </button>
+          {singleCourseId && singleEnrollments.length === 0 && (
+            <p className="mgmt-helper-note">
+              No active students are enrolled in this course.
+            </p>
+          )}
+          {singleAttendanceExists && (
+            <p className="mgmt-helper-note">
+              Attendance is already recorded for this student on this date.
+            </p>
+          )}
         </form>
       ) : (
         <form onSubmit={handleBulkSubmit} className="mgmt-form-card">
@@ -220,7 +286,12 @@ function AttendanceManagementSection({
               Course
               <select
                 value={bulkCourseId}
-                onChange={(e) => setBulkCourseId(e.target.value)}
+                onChange={(e) => {
+                  setBulkCourseId(e.target.value);
+                  setBulkStatuses({});
+                  setError("");
+                  setSuccess("");
+                }}
                 required
               >
                 <option value="">Select course...</option>
@@ -245,7 +316,16 @@ function AttendanceManagementSection({
 
           {bulkCourseId && bulkEnrollments.length === 0 && (
             <p className="mgmt-helper-note">
-              No active enrollments found for this course.
+              {bulkAlreadyRecordedCount > 0
+                ? "Attendance is already recorded for all active students on this date."
+                : "No active enrollments found for this course."}
+            </p>
+          )}
+
+          {bulkAlreadyRecordedCount > 0 && bulkEnrollments.length > 0 && (
+            <p className="mgmt-helper-note">
+              {bulkAlreadyRecordedCount} student(s) already have attendance for
+              this date and will be excluded.
             </p>
           )}
 
@@ -254,7 +334,9 @@ function AttendanceManagementSection({
               {bulkEnrollments.map((enr) => (
                 <div key={enr.id} className="mgmt-bulk-row">
                   <span>
-                    {enr.student?.fullName || "Student"} ({enr.semester})
+                    {enr.studentReference
+                      ? `${enr.studentReference.label} (${enr.studentReference.id})`
+                      : `${enr.student?.fullName || "Student"} (${enr.semester})`}
                   </span>
                   <select
                     value={bulkStatuses[enr.id] || "Present"}
@@ -278,7 +360,7 @@ function AttendanceManagementSection({
 
           <button
             type="submit"
-            disabled={submitting || bulkEnrollments.length === 0}
+            disabled={submitting || !bulkCourseId || bulkEnrollments.length === 0}
             className="ui-btn-primary"
           >
             {submitting ? "Submitting..." : "Submit Bulk Attendance"}
@@ -303,7 +385,11 @@ function AttendanceManagementSection({
             <tbody>
               {attendanceRecords.map((rec) => (
                 <tr key={rec.id}>
-                  <td>{rec.student?.fullName || "Student"}</td>
+                  <td>
+                    {rec.studentReference
+                      ? `${rec.studentReference.label} (${rec.studentReference.id})`
+                      : rec.student?.fullName || "Student"}
+                  </td>
                   <td>{rec.course?.name || "Course"}</td>
                   <td>
                     {rec.date ? String(rec.date).slice(0, 10) : "-"}

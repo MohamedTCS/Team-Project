@@ -4,7 +4,8 @@ import Attendance from "../models/Attendance.js";
 import Course from "../models/Course.js";
 import Enrollment from "../models/Enrollment.js";
 import Grade from "../models/Grade.js";
-import User from "../models/User.js";
+import Instructor from "../models/Instructor.js";
+import { isCourseTaughtByUser } from "../utils/courseAccess.js";
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -176,7 +177,7 @@ function validateCoursePayload(body, { isUpdate = false } = {}) {
 }
 
 async function validateActiveInstructor(instructorId) {
-  const instructorUser = await User.findById(instructorId);
+  const instructorUser = await Instructor.findById(instructorId);
   if (!instructorUser) {
     return { status: 404, message: "Instructor not found." };
   }
@@ -214,6 +215,10 @@ export async function getCourses(req, res, next) {
   try {
     const { search, category, department, semester } = req.query || {};
     const filter = {};
+
+    if (req.user?.role === ROLE.INSTRUCTOR) {
+      filter.instructorId = req.user._id;
+    }
 
     if (typeof search === "string" && search.trim() !== "") {
       const pattern = new RegExp(escapeRegex(search.trim()), "i");
@@ -271,6 +276,16 @@ export async function getCourseById(req, res, next) {
       });
     }
 
+    if (
+      req.user?.role === ROLE.INSTRUCTOR &&
+      !isCourseTaughtByUser(course, req.user)
+    ) {
+      return res.status(403).json({
+        status: "error",
+        message: "Access denied. Instructors can only view courses assigned to them.",
+      });
+    }
+
     return res.status(200).json({
       status: "success",
       course: formatCourseResponse(course),
@@ -293,6 +308,21 @@ export async function createCourse(req, res, next) {
       });
     }
 
+    if (
+      req.user?.role === ROLE.INSTRUCTOR &&
+      data.instructorId &&
+      String(data.instructorId) !== String(req.user._id)
+    ) {
+      return res.status(403).json({
+        status: "error",
+        message: "Instructors can only assign courses to themselves.",
+      });
+    }
+
+    if (req.user?.role === ROLE.INSTRUCTOR) {
+      data.instructorId = req.user._id;
+    }
+
     if (data.instructorId) {
       const instructorError = await validateActiveInstructor(data.instructorId);
       if (instructorError) {
@@ -301,8 +331,6 @@ export async function createCourse(req, res, next) {
           message: instructorError.message,
         });
       }
-    } else if (req.user?._id && req.user.role === ROLE.INSTRUCTOR) {
-      data.instructorId = req.user._id;
     }
 
     const existingCourse = await Course.findOne({ code: data.code });
@@ -315,6 +343,7 @@ export async function createCourse(req, res, next) {
 
     if (req.user?._id) {
       data.createdBy = req.user._id;
+      data.createdByModel = req.user.role;
     }
 
     const course = await Course.create(data);
@@ -340,6 +369,24 @@ export async function updateCourse(req, res, next) {
       });
     }
 
+    const existingCourse = await Course.findById(id);
+    if (!existingCourse) {
+      return res.status(404).json({
+        status: "error",
+        message: "Course not found.",
+      });
+    }
+
+    if (
+      req.user?.role === ROLE.INSTRUCTOR &&
+      !isCourseTaughtByUser(existingCourse, req.user)
+    ) {
+      return res.status(403).json({
+        status: "error",
+        message: "Access denied. Instructors can only update courses assigned to them.",
+      });
+    }
+
     const body = req.body || {};
     const { errors, data, unsetFields } = validateCoursePayload(body, {
       isUpdate: true,
@@ -350,6 +397,18 @@ export async function updateCourse(req, res, next) {
         status: "error",
         message: "Validation failed",
         errors,
+      });
+    }
+
+    if (
+      req.user?.role === ROLE.INSTRUCTOR &&
+      (unsetFields.instructorId !== undefined ||
+        (data.instructorId &&
+          String(data.instructorId) !== String(req.user._id)))
+    ) {
+      return res.status(403).json({
+        status: "error",
+        message: "Instructors cannot reassign or unassign a course.",
       });
     }
 
@@ -432,6 +491,16 @@ export async function deleteCourse(req, res, next) {
       return res.status(404).json({
         status: "error",
         message: "Course not found.",
+      });
+    }
+
+    if (
+      req.user?.role === ROLE.INSTRUCTOR &&
+      !isCourseTaughtByUser(existingCourse, req.user)
+    ) {
+      return res.status(403).json({
+        status: "error",
+        message: "Access denied. Instructors can only manage courses assigned to them.",
       });
     }
 

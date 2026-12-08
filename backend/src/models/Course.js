@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { ROLE } from "../constants/roles.js";
 
 const scheduleItemSchema = new mongoose.Schema(
   {
@@ -43,7 +44,7 @@ const courseSchema = new mongoose.Schema(
     },
     instructorId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Instructor",
     },
     creditHours: {
       type: Number,
@@ -81,7 +82,11 @@ const courseSchema = new mongoose.Schema(
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      refPath: "createdByModel",
+    },
+    createdByModel: {
+      type: String,
+      enum: [ROLE.INSTRUCTOR, ROLE.ADVISOR],
     },
   },
   {

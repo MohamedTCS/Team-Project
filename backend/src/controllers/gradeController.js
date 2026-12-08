@@ -3,6 +3,12 @@ import { ROLE } from "../constants/roles.js";
 import Enrollment from "../models/Enrollment.js";
 import Grade, { calculateLetterGrade, PASSING_SCORE } from "../models/Grade.js";
 import {
+  getQuarantinedAcademicRecord,
+  getStudentReferenceStatus,
+  quarantinedWriteConflict,
+} from "../services/quarantinedAcademicRecords.js";
+import { evaluateGradeRisk } from "../services/gradeRiskEvaluation.js";
+import {
   escapeRegex,
   getInstructorCourseIds,
   isCourseTaughtByUser,
@@ -49,7 +55,7 @@ function parseScoreField(rawValue, fieldName, errors) {
   return parsed;
 }
 
-function formatGradeResponse(gradeDoc) {
+export async function formatGradeResponse(gradeDoc, db) {
   const student =
     gradeDoc.student && gradeDoc.student.fullName
       ? {
@@ -98,6 +104,7 @@ function formatGradeResponse(gradeDoc) {
     id: gradeDoc._id,
     enrollment,
     student,
+    studentReference: await getStudentReferenceStatus("grades", gradeDoc, db),
     course,
     semester: gradeDoc.semester,
     assignments: gradeDoc.assignments,
@@ -183,6 +190,17 @@ function hasEnrollmentConflict(body, enrollmentDoc) {
 export async function createGrade(req, res, next) {
   try {
     const body = req.body || {};
+    const courseId = body.courseId ?? body.course;
+
+    if (
+      typeof courseId !== "string" ||
+      !mongoose.isValidObjectId(courseId)
+    ) {
+      return res.status(400).json({
+        status: "error",
+        message: "A valid courseId is required.",
+      });
+    }
 
     if (
       body.enrollment !== undefined &&
@@ -237,6 +255,20 @@ export async function createGrade(req, res, next) {
         message:
           "Access denied. Instructors can only assign grades for courses they teach.",
       });
+    }
+
+    const quarantine = await getQuarantinedAcademicRecord(
+      "enrollments",
+      enrollment
+    );
+    const quarantineConflict = quarantinedWriteConflict(
+      "enrollment",
+      quarantine
+    );
+    if (quarantineConflict) {
+      return res
+        .status(quarantineConflict.statusCode)
+        .json(quarantineConflict.body);
     }
 
     if (hasEnrollmentConflict(body, enrollment)) {
@@ -306,11 +338,13 @@ export async function createGrade(req, res, next) {
       .populate("course", COURSE_SELECT)
       .populate("enrollment", ENROLLMENT_SELECT)
       .populate("gradedBy", GRADED_BY_SELECT);
+    const responseGrade = populated || created;
 
     return res.status(201).json({
       status: "success",
       message: "Grade created successfully.",
-      grade: formatGradeResponse(populated || created),
+      grade: await formatGradeResponse(responseGrade),
+      riskEvaluation: await evaluateGradeRisk(responseGrade),
     });
   } catch (error) {
     return next(error);
@@ -394,7 +428,7 @@ export async function getGrades(req, res, next) {
       status: "success",
       count: grades.length,
       summary: computeGradesSummary(grades),
-      grades: grades.map(formatGradeResponse),
+      grades: await Promise.all(grades.map(formatGradeResponse)),
     });
   } catch (error) {
     return next(error);
@@ -448,7 +482,7 @@ export async function getGradeById(req, res, next) {
 
     return res.status(200).json({
       status: "success",
-      grade: formatGradeResponse(gradeDoc),
+      grade: await formatGradeResponse(gradeDoc),
     });
   } catch (error) {
     return next(error);
@@ -495,6 +529,14 @@ export async function updateGrade(req, res, next) {
         message:
           "Access denied. Instructors can only update grades for courses they teach.",
       });
+    }
+
+    const quarantine = await getQuarantinedAcademicRecord("grades", existingGrade);
+    const quarantineConflict = quarantinedWriteConflict("grade", quarantine);
+    if (quarantineConflict) {
+      return res
+        .status(quarantineConflict.statusCode)
+        .json(quarantineConflict.body);
     }
 
     if (existingGrade.enrollment?.status === "dropped") {
@@ -570,7 +612,8 @@ export async function updateGrade(req, res, next) {
     return res.status(200).json({
       status: "success",
       message: "Grade updated successfully.",
-      grade: formatGradeResponse(updated),
+      grade: await formatGradeResponse(updated),
+      riskEvaluation: await evaluateGradeRisk(updated),
     });
   } catch (error) {
     return next(error);

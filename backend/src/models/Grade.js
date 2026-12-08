@@ -41,7 +41,7 @@ const gradeSchema = new mongoose.Schema(
     },
     student: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Student",
       required: [true, "Student reference is required"],
     },
     course: {
@@ -91,7 +91,7 @@ const gradeSchema = new mongoose.Schema(
     },
     gradedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Instructor",
     },
   },
   {

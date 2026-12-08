@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { ROLE } from "../constants/roles.js";
 import Course from "../models/Course.js";
 import Review from "../models/Review.js";
+import { isCourseTaughtByUser } from "../utils/courseAccess.js";
 
 const STUDENT_SELECT = "fullName studentId";
 
@@ -66,11 +67,22 @@ export async function getCourseReviews(req, res, next) {
       });
     }
 
-    const courseExists = await Course.exists({ _id: courseId });
-    if (!courseExists) {
+    const course = await Course.findById(courseId);
+    if (!course) {
       return res.status(404).json({
         status: "error",
         message: "Course not found.",
+      });
+    }
+
+    if (
+      req.user.role === ROLE.INSTRUCTOR &&
+      !isCourseTaughtByUser(course, req.user)
+    ) {
+      return res.status(403).json({
+        status: "error",
+        message:
+          "Access denied. Instructors can only view reviews for courses assigned to them.",
       });
     }
 

@@ -17,7 +17,7 @@ const attendanceSchema = new mongoose.Schema(
     },
     student: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Student",
       required: [true, "Student reference is required"],
     },
     course: {
@@ -48,7 +48,7 @@ const attendanceSchema = new mongoose.Schema(
     },
     recordedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Instructor",
     },
   },
   {

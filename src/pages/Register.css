@@ -1,143 +1,455 @@
+/* =========================================================
+   Register Page — Split-Screen Deep Navy & Glassmorphism UI
+   Matches Login Page Visual Identity & Responsive Behavior
+   ========================================================= */
+
 .register-page {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  background: #0B1220;
+  color: #F8FAFC;
+  overflow-x: hidden;
+}
+
+/* =========================================================
+   Left Section — Cairo University Showcase & Highlights
+   ========================================================= */
+
+.register-hero-panel {
   position: relative;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 64px 20px 36px;
-  background: #0B1120;
-  color: #F1F5F9;
+  padding: 32px 44px 28px;
+  border-right: 1px solid rgba(38, 59, 90, 0.72);
   overflow: hidden;
+  isolation: isolate;
 }
 
-/* Frosted Glass Auth Card */
-.portal-container {
+.register-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  transform: scale(1.03);
+  filter: saturate(0.82) contrast(1.06) brightness(0.76);
+  z-index: -3;
+}
+
+.register-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(11, 18, 32, 0.92) 0%,
+      rgba(11, 18, 32, 0.74) 46%,
+      rgba(17, 27, 46, 0.93) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(11, 18, 32, 0.55) 0%,
+      rgba(11, 18, 32, 0.15) 60%,
+      rgba(11, 18, 32, 0.65) 100%
+    );
+  z-index: -2;
+}
+
+.register-hero-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 14% 18%, rgba(37, 99, 235, 0.28) 0%, transparent 48%),
+    radial-gradient(circle at 82% 84%, rgba(124, 58, 237, 0.26) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.register-hero-content {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 480px;
-  background: rgba(24, 38, 61, 0.78);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 22px;
-  box-shadow:
-    0 24px 60px rgba(2, 6, 23, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
+  max-width: 600px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
 }
 
-.portal-header {
-  padding: 24px 30px;
-  background: linear-gradient(
-    135deg,
-    rgba(59, 130, 246, 0.22) 0%,
-    rgba(139, 92, 246, 0.2) 100%
-  );
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-  color: #F1F5F9;
-}
-
-.portal-brand {
+.register-hero-top {
   display: flex;
   align-items: center;
-  gap: 14px;
-  text-align: left;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.portal-brand-badge {
-  width: 46px;
-  height: 46px;
+.register-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  text-decoration: none;
+  color: #F8FAFC;
+  min-width: 0;
+}
+
+.register-brand-badge {
+  width: 44px;
+  height: 44px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.38);
+  box-shadow:
+    0 6px 20px rgba(37, 99, 235, 0.42),
+    0 0 18px rgba(124, 58, 237, 0.28);
 }
 
-.portal-header h2 {
-  font-size: 1.2rem;
+.register-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.register-brand-text strong {
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #F1F5F9;
-  margin: 0 0 3px;
+  letter-spacing: -0.01em;
+  color: #F8FAFC;
 }
 
-.portal-header p {
-  font-size: 0.83rem;
+.register-brand-text span {
+  font-size: 0.78rem;
   color: #CBD5E1;
+  font-weight: 500;
+}
+
+.register-back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(25, 42, 67, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(38, 59, 90, 0.95);
+  color: #F8FAFC;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.18s ease;
+}
+
+.register-back-pill:hover {
+  background: rgba(30, 47, 75, 0.9);
+  border-color: rgba(96, 165, 250, 0.6);
+  transform: translateY(-1px);
+}
+
+.register-hero-main {
+  margin: auto 0;
+  padding: 8px 0;
+}
+
+.register-campus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  margin-bottom: 20px;
+  border-radius: 999px;
+  background: rgba(25, 42, 67, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(124, 58, 237, 0.42);
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.16);
+  color: #E2E8F0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.register-campus-badge svg {
+  color: #A78BFA;
+  flex-shrink: 0;
+}
+
+.register-hero-title {
+  margin: 0 0 16px;
+  font-size: clamp(2.1rem, 3.2vw, 3rem);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  color: #F8FAFC;
+  text-shadow: 0 4px 24px rgba(2, 6, 23, 0.45);
+}
+
+.register-hero-accent {
+  background: linear-gradient(120deg, #60A5FA 0%, #A78BFA 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.register-hero-description {
+  margin: 0 0 28px;
+  max-width: 520px;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #CBD5E1;
+}
+
+.register-features-list {
+  list-style: none;
   margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.register-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 16px;
+  background: rgba(15, 25, 45, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(38, 59, 90, 0.9);
+  box-shadow:
+    0 10px 26px rgba(2, 6, 23, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.register-feature-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(59, 130, 246, 0.48);
+  box-shadow:
+    0 14px 30px rgba(2, 6, 23, 0.45),
+    0 0 22px rgba(124, 58, 237, 0.16);
+}
+
+.register-feature-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.26) 0%, rgba(124, 58, 237, 0.26) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  color: #93C5FD;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(37, 99, 235, 0.18);
+}
+
+.register-feature-copy {
+  min-width: 0;
+}
+
+.register-feature-copy h3 {
+  margin: 0 0 3px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #F8FAFC;
+}
+
+.register-feature-copy p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: #94A3B8;
+}
+
+.register-hero-footer {
+  padding-top: 8px;
+  font-size: 0.8rem;
+  color: #94A3B8;
+  letter-spacing: 0.02em;
+}
+
+/* =========================================================
+   Right Section — Glassmorphism Registration Card
+   ========================================================= */
+
+.register-form-panel {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 34px 32px;
+  background: radial-gradient(circle at 50% 0%, rgba(25, 42, 67, 0.36) 0%, #0B1220 68%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.register-panel-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.register-glow-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(95px);
+}
+
+.register-glow-blue {
+  width: 360px;
+  height: 360px;
+  top: -80px;
+  right: -60px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.28) 0%, rgba(37, 99, 235, 0) 72%);
+}
+
+.register-glow-purple {
+  width: 380px;
+  height: 380px;
+  bottom: -100px;
+  left: -70px;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.28) 0%, rgba(124, 58, 237, 0) 72%);
+}
+
+.register-card-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 476px;
+  min-width: 0;
 }
 
 .register-card {
-  background: transparent;
-  padding: 28px 30px 26px;
-  text-align: center;
+  position: relative;
+  width: 100%;
+  padding: 34px 34px 30px;
+  border-radius: 24px;
+  background: linear-gradient(
+    160deg,
+    rgba(25, 42, 67, 0.84) 0%,
+    rgba(17, 29, 49, 0.82) 100%
+  );
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(38, 59, 90, 0.95);
+  box-shadow:
+    0 26px 64px rgba(2, 6, 23, 0.68),
+    0 0 36px rgba(124, 58, 237, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  overflow: hidden;
 }
 
-.register-card h1 {
-  color: #F1F5F9;
-  font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.register-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #2563EB 32%, #7C3AED 68%, transparent 100%);
+  opacity: 0.9;
+}
+
+.register-card-header {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.register-card-badge {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 26px rgba(37, 99, 235, 0.38),
+    0 0 24px rgba(124, 58, 237, 0.32);
+}
+
+.register-card-header h2 {
   margin: 0 0 6px;
+  font-size: 1.68rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #F8FAFC;
 }
 
 .register-card .subtitle {
+  margin: 0;
+  font-size: 0.91rem;
+  line-height: 1.5;
   color: #94A3B8;
-  font-size: 0.92rem;
-  margin: 0 0 22px;
 }
 
 .register-card .error-msg,
 .register-card .success-msg {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   margin-bottom: 16px;
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
 }
 
 .register-card .input-group {
   margin-bottom: 14px;
+  text-align: left;
 }
 
-.register-card .input-group select {
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 12px;
-  font-size: 0.9rem;
-  color: #CBD5E1;
-  background: rgba(11, 17, 32, 0.45);
-  outline: none;
-  cursor: not-allowed;
+.register-field-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #E2E8F0;
+  letter-spacing: 0.01em;
 }
 
-/* Dark Transparent Input Fields */
 .register-card .input-wrapper {
   display: flex;
   align-items: center;
   gap: 11px;
   height: 48px;
   padding: 0 14px;
-  background: rgba(11, 17, 32, 0.52);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 12px;
+  background: rgba(11, 18, 32, 0.66);
+  border: 1px solid #263B5A;
+  border-radius: 13px;
   transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .register-card .input-wrapper:hover {
-  border-color: rgba(148, 163, 184, 0.34);
+  border-color: rgba(96, 165, 250, 0.45);
 }
 
 .register-card .input-wrapper:focus-within {
   border-color: #3B82F6;
-  background: rgba(11, 17, 32, 0.72);
+  background: rgba(11, 18, 32, 0.85);
   box-shadow:
-    0 0 0 3px rgba(59, 130, 246, 0.2),
-    0 0 18px rgba(139, 92, 246, 0.14);
+    0 0 0 3px rgba(37, 99, 235, 0.22),
+    0 0 20px rgba(124, 58, 237, 0.18);
 }
 
 .register-card .input-wrapper svg {
@@ -156,7 +468,7 @@
   border: none;
   outline: none;
   background: transparent;
-  color: #F1F5F9;
+  color: #F8FAFC;
   font-size: 0.93rem;
 }
 
@@ -164,15 +476,49 @@
   color: #64748B;
 }
 
+.register-card .input-wrapper input:-webkit-autofill,
+.register-card .input-wrapper input:-webkit-autofill:hover,
+.register-card .input-wrapper input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #F8FAFC;
+  -webkit-box-shadow: 0 0 0 1000px #0B1220 inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.register-card .register-select-wrapper {
+  background: rgba(11, 18, 32, 0.5);
+  border-color: rgba(38, 59, 90, 0.85);
+}
+
+.register-card .register-select-wrapper:hover {
+  border-color: rgba(38, 59, 90, 0.85);
+}
+
+.register-card .input-wrapper select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #CBD5E1;
+  font-size: 0.91rem;
+  cursor: not-allowed;
+}
+
+.register-card .input-wrapper select option {
+  background: #192A43;
+  color: #F8FAFC;
+}
+
 .register-card .password-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: #94A3B8;
   cursor: pointer;
@@ -181,33 +527,45 @@
 }
 
 .register-card .password-toggle:hover {
-  color: #F1F5F9;
-  background: rgba(59, 130, 246, 0.18);
+  color: #F8FAFC;
+  background: rgba(37, 99, 235, 0.2);
 }
 
-/* Blue-to-Purple Gradient Primary Button */
+.register-card .ui-field-error {
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  margin-bottom: 0;
+}
+
 .register-btn {
   width: 100%;
-  height: 48px;
+  height: 50px;
   margin-top: 6px;
-  background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
-  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   border: none;
-  border-radius: 12px;
-  font-size: 0.96rem;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  font-size: 0.98rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.34);
+  box-shadow:
+    0 10px 26px rgba(37, 99, 235, 0.36),
+    0 0 20px rgba(124, 58, 237, 0.22);
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
 }
 
 .register-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  filter: brightness(1.06);
+  filter: brightness(1.07);
   box-shadow:
-    0 12px 28px rgba(59, 130, 246, 0.42),
-    0 0 20px rgba(139, 92, 246, 0.28);
+    0 14px 32px rgba(37, 99, 235, 0.44),
+    0 0 26px rgba(124, 58, 237, 0.34);
 }
 
 .register-btn:active:not(:disabled) {
@@ -215,7 +573,7 @@
 }
 
 .register-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.62;
   cursor: not-allowed;
 }
 
@@ -233,13 +591,14 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: rgba(148, 163, 184, 0.18);
+  background: rgba(38, 59, 90, 0.95);
 }
 
 .register-card .login-link {
-  font-size: 0.9rem;
-  color: #CBD5E1;
   margin: 0;
+  text-align: center;
+  font-size: 0.91rem;
+  color: #CBD5E1;
 }
 
 .register-card .login-link a {
@@ -254,13 +613,131 @@
   text-decoration: underline;
 }
 
-@media (max-width: 520px) {
+/* =========================================================
+   Responsive Breakpoints (Desktop -> Tablet -> Mobile)
+   ========================================================= */
+
+@media (max-width: 1180px) {
   .register-page {
-    padding: 68px 14px 28px;
+    grid-template-columns: 1fr 1fr;
   }
 
-  .portal-header,
+  .register-hero-panel {
+    padding: 28px 32px 24px;
+  }
+
+  .register-form-panel {
+    padding: 32px 24px;
+  }
+}
+
+@media (max-width: 960px) {
+  .register-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .register-hero-panel {
+    min-height: auto;
+    padding: 26px 28px 30px;
+    border-right: none;
+    border-bottom: 1px solid rgba(38, 59, 90, 0.8);
+  }
+
+  .register-hero-content {
+    max-width: 720px;
+    gap: 24px;
+  }
+
+  .register-hero-main {
+    margin: 0;
+  }
+
+  .register-features-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .register-feature-item {
+    flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .register-hero-footer {
+    display: none;
+  }
+
+  .register-form-panel {
+    min-height: auto;
+    padding: 36px 24px 48px;
+  }
+}
+
+@media (max-width: 720px) {
+  .register-features-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .register-feature-item {
+    flex-direction: row;
+    align-items: center;
+    padding: 13px 15px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .register-hero-panel {
+    padding: 20px 16px 24px;
+  }
+
+  .register-hero-top {
+    gap: 10px;
+  }
+
+  .register-brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .register-brand-text strong {
+    font-size: 0.96rem;
+  }
+
+  .register-campus-badge {
+    margin-bottom: 14px;
+    font-size: 0.78rem;
+  }
+
+  .register-hero-title {
+    font-size: 1.75rem;
+    margin-bottom: 12px;
+  }
+
+  .register-hero-description {
+    font-size: 0.92rem;
+    margin-bottom: 20px;
+  }
+
+  .register-form-panel {
+    padding: 24px 16px 36px;
+  }
+
   .register-card {
-    padding: 22px 20px;
+    padding: 28px 20px 24px;
+    border-radius: 20px;
+  }
+
+  .register-card-badge {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 12px;
+  }
+
+  .register-card-header h2 {
+    font-size: 1.48rem;
   }
 }

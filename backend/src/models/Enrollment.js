@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { ROLE } from "../constants/roles.js";
 
 export const ENROLLMENT_STATUSES = Object.freeze([
   "enrolled",
@@ -10,7 +11,7 @@ const enrollmentSchema = new mongoose.Schema(
   {
     student: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Student",
       required: [true, "Student reference is required"],
     },
     course: {
@@ -41,7 +42,11 @@ const enrollmentSchema = new mongoose.Schema(
     },
     enrolledBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      refPath: "enrolledByModel",
+    },
+    enrolledByModel: {
+      type: String,
+      enum: [ROLE.STUDENT, ROLE.ADVISOR],
     },
     enrolledAt: {
       type: Date,

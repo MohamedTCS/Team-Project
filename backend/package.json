@@ -9,7 +9,11 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/seed/seedDatabase.js",
-    "bootstrap-admin": "node src/seed/bootstrapAdmin.js"
+    "bootstrap-admin": "node src/seed/bootstrapAdmin.js",
+    "migrate:users": "node src/seed/migrateUsersToRoleCollections.js",
+    "quarantine:clone": "node src/seed/migrateUsersToRoleCollections.js --clone-test --implement-clone-quarantine",
+    "rollback:clone-normalization": "node src/seed/migrateUsersToRoleCollections.js --clone-test --rollback-clone-normalization",
+    "test": "node --test"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

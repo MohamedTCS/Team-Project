@@ -1,11 +1,47 @@
 import { useState } from "react";
 import { apiRequest } from "../../services/api";
+import {
+  getCourseId,
+  getUngradedCourseEnrollments,
+} from "../../utils/instructorRecordFilters";
+import { getGradePresentation } from "../../utils/gradePresentation";
 import "./ManagementSection.css";
+
+function getGradeSaveFeedback(action, riskEvaluation) {
+  const saved = `Grade ${action} successfully.`;
+  if (riskEvaluation?.status === "skipped") {
+    return `${saved} Alert evaluation was skipped because the student reference is unresolved.`;
+  }
+  if (riskEvaluation?.status === "failed") {
+    return `${saved} Academic risk evaluation failed: ${
+      riskEvaluation.message || "Please ask an advisor to evaluate risks."
+    }`;
+  }
+  if (riskEvaluation?.outcome === "created") {
+    return `${saved} An academic alert was generated.`;
+  }
+  if (riskEvaluation?.outcome === "updated") {
+    return `${saved} The existing academic alert was updated.`;
+  }
+  if (riskEvaluation?.outcome === "resolved") {
+    return `${saved} The resolved risk alert was updated.`;
+  }
+  if (!riskEvaluation) {
+    return `${saved} Risk-evaluation status was not returned.`;
+  }
+  return `${saved} Academic risks were evaluated.`;
+}
 
 /**
  * Instructor-only grade creation (POST /api/grades) and editing (PATCH /api/grades/:id).
  */
-function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
+function GradeManagementSection({
+  grades = [],
+  enrollments = [],
+  courses = [],
+  onRefresh,
+}) {
+  const [courseId, setCourseId] = useState("");
   const [enrollmentId, setEnrollmentId] = useState("");
   const [assignments, setAssignments] = useState("");
   const [midterm, setMidterm] = useState("");
@@ -14,13 +50,16 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [warning, setWarning] = useState("");
 
-  const gradedEnrollmentIds = new Set(
-    grades.map((g) => String(g.enrollment?.id || g.enrollment || ""))
+  const ungradedEnrollments = getUngradedCourseEnrollments(
+    enrollments,
+    grades,
+    courseId
   );
-  const ungradedEnrollments = enrollments.filter(
-    (e) => e.status !== "dropped" && !gradedEnrollmentIds.has(String(e.id))
-  );
+  const displayedGrades = courseId
+    ? grades.filter((grade) => getCourseId(grade) === String(courseId))
+    : [];
 
   const validateScores = (a, m, f) => {
     const nums = [Number(a), Number(m), Number(f)];
@@ -37,6 +76,7 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
     e.preventDefault();
     setError("");
     setSuccess("");
+    setWarning("");
 
     if (!enrollmentId) {
       setError("Please select a student enrollment.");
@@ -51,16 +91,30 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
 
     setSubmitting(true);
     try {
-      await apiRequest("/api/grades", {
+      const result = await apiRequest("/api/grades", {
         method: "POST",
         body: JSON.stringify({
+          courseId,
           enrollmentId,
           assignments: Number(assignments),
           midterm: Number(midterm),
           final: Number(finalScore),
         }),
       });
-      setSuccess("Grade created successfully.");
+      const feedback = getGradeSaveFeedback(
+        "created",
+        result?.riskEvaluation
+      );
+      if (result?.riskEvaluation?.status === "failed") {
+        setError(feedback);
+      } else if (
+        !result?.riskEvaluation ||
+        result.riskEvaluation.status === "skipped"
+      ) {
+        setWarning(feedback);
+      } else {
+        setSuccess(feedback);
+      }
       setEnrollmentId("");
       setAssignments("");
       setMidterm("");
@@ -74,9 +128,12 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
   };
 
   const startEdit = (g) => {
+    setCourseId(getCourseId(g));
     setEditingGrade({
       id: g.id,
-      studentName: g.student?.fullName || "Student",
+      studentName: g.studentReference
+        ? `${g.studentReference.label} (${g.studentReference.id})`
+        : g.student?.fullName || "Student",
       courseName: g.course?.name || "Course",
       assignments: String(g.assignments ?? 0),
       midterm: String(g.midterm ?? 0),
@@ -84,6 +141,7 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
     });
     setError("");
     setSuccess("");
+    setWarning("");
   };
 
   const handleUpdateGrade = async (e) => {
@@ -91,6 +149,7 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
     if (!editingGrade) return;
     setError("");
     setSuccess("");
+    setWarning("");
 
     const validationError = validateScores(
       editingGrade.assignments,
@@ -104,7 +163,7 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
 
     setSubmitting(true);
     try {
-      await apiRequest(`/api/grades/${editingGrade.id}`, {
+      const result = await apiRequest(`/api/grades/${editingGrade.id}`, {
         method: "PATCH",
         body: JSON.stringify({
           assignments: Number(editingGrade.assignments),
@@ -112,7 +171,20 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
           final: Number(editingGrade.final),
         }),
       });
-      setSuccess("Grade updated successfully.");
+      const feedback = getGradeSaveFeedback(
+        "updated",
+        result?.riskEvaluation
+      );
+      if (result?.riskEvaluation?.status === "failed") {
+        setError(feedback);
+      } else if (
+        !result?.riskEvaluation ||
+        result.riskEvaluation.status === "skipped"
+      ) {
+        setWarning(feedback);
+      } else {
+        setSuccess(feedback);
+      }
       setEditingGrade(null);
       if (onRefresh) await onRefresh();
     } catch (err) {
@@ -127,6 +199,7 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
       {error && <div className="ui-feedback-error">{error}</div>}
 
       {success && <div className="ui-feedback-success">{success}</div>}
+      {warning && <div className="ui-feedback-warning">{warning}</div>}
 
       {editingGrade ? (
         <form onSubmit={handleUpdateGrade} className="mgmt-form-card">
@@ -196,16 +269,38 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
           <h3>Add Student Grade</h3>
           <div className="mgmt-form-grid">
             <label>
-              Enrollment
+              Course
+              <select
+                value={courseId}
+                onChange={(e) => {
+                  setCourseId(e.target.value);
+                  setEnrollmentId("");
+                  setError("");
+                  setSuccess("");
+                  setWarning("");
+                }}
+                required
+              >
+                <option value="">Select a course first...</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.code} — {course.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Student
               <select
                 value={enrollmentId}
                 onChange={(e) => setEnrollmentId(e.target.value)}
+                disabled={!courseId}
                 required
               >
-                <option value="">Select student & course...</option>
+                <option value="">Select a student...</option>
                 {ungradedEnrollments.map((enr) => (
                   <option key={enr.id} value={enr.id}>
-                    {enr.student?.fullName || "Student"} — {enr.course?.code || "Course"} ({enr.semester})
+                    {enr.student?.fullName || "Student"} ({enr.semester})
                   </option>
                 ))}
               </select>
@@ -249,21 +344,27 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
           </div>
           <button
             type="submit"
-            disabled={submitting || ungradedEnrollments.length === 0}
+            disabled={
+              submitting || !courseId || ungradedEnrollments.length === 0
+            }
             className="ui-btn-primary"
           >
             {submitting ? "Submitting..." : "Add Grade"}
           </button>
-          {ungradedEnrollments.length === 0 && (
+          {courseId && ungradedEnrollments.length === 0 && (
             <p className="mgmt-helper-note">
-              No ungraded active enrollments available.
+              No ungraded enrollments are available for this course.
             </p>
           )}
         </form>
       )}
 
-      {grades.length === 0 ? (
-        <div className="ui-empty-state">No grade records found.</div>
+      {displayedGrades.length === 0 ? (
+        <div className="ui-empty-state">
+          {courseId
+            ? "No grade records found for this course."
+            : "Select a course to view its grade records."}
+        </div>
       ) : (
         <div className="instructor-table-wrapper">
           <table className="instructor-table">
@@ -280,21 +381,32 @@ function GradeManagementSection({ grades = [], enrollments = [], onRefresh }) {
               </tr>
             </thead>
             <tbody>
-              {grades.map((g) => (
+              {displayedGrades.map((g) => (
                 <tr key={g.id}>
-                  <td>{g.student?.fullName || "Student"}</td>
+                  <td>
+                    {g.studentReference
+                      ? `${g.studentReference.label} (${g.studentReference.id})`
+                      : g.student?.fullName || "Student"}
+                  </td>
                   <td>{g.course?.name || "Course"}</td>
                   <td>{g.assignments}</td>
                   <td>{g.midterm}</td>
                   <td>{g.final}</td>
                   <td>{g.total}%</td>
                   <td>
-                    <span className="instructor-grade">{g.grade}</span>
+                    <span
+                      className={`instructor-grade grade-indicator ${
+                        getGradePresentation(g.grade)?.className || ""
+                      }`}
+                    >
+                      {g.grade}
+                    </span>
                   </td>
                   <td>
                     <button
                       type="button"
                       onClick={() => startEdit(g)}
+                      disabled={Boolean(g.studentReference)}
                       className="ui-btn-outline"
                     >
                       Edit

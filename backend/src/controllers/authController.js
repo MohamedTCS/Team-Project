@@ -2,7 +2,14 @@ import fs from "fs";
 import path from "path";
 import { ROLE, ROLES } from "../constants/roles.js";
 import { PROFILE_UPLOADS_DIR } from "../middleware/uploadMiddleware.js";
-import User from "../models/User.js";
+import Student from "../models/Student.js";
+import {
+  changeUserEmail,
+  createUserWithIdentity,
+  findUserByEmail,
+  findUserByRoleAndId,
+  isEmailClaimed,
+} from "../services/userRepository.js";
 import { generateToken } from "../utils/jwt.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -111,7 +118,7 @@ export async function register(req, res, next) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const existingEmail = await User.findOne({ email: normalizedEmail });
+    const existingEmail = await isEmailClaimed(normalizedEmail);
 
     if (existingEmail) {
       return res.status(409).json({
@@ -126,7 +133,7 @@ export async function register(req, res, next) {
         : undefined;
 
     if (normalizedStudentId) {
-      const existingStudentId = await User.findOne({
+      const existingStudentId = await Student.findOne({
         studentId: normalizedStudentId,
       });
       if (existingStudentId) {
@@ -137,7 +144,7 @@ export async function register(req, res, next) {
       }
     }
 
-    const user = await User.create({
+    const user = await createUserWithIdentity({
       fullName: fullName.trim(),
       email: normalizedEmail,
       password,
@@ -180,9 +187,9 @@ export async function login(req, res, next) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await User.findOne({ email: normalizedEmail }).select(
-      "+password"
-    );
+    const user = await findUserByEmail(normalizedEmail, {
+      includePassword: true,
+    });
 
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({
@@ -301,11 +308,12 @@ export async function updateMe(req, res, next) {
       });
     }
 
+    let normalizedEmail;
     if (hasEmail) {
-      const normalizedEmail = body.email.trim().toLowerCase();
-      const existingEmail = await User.findOne({
-        email: normalizedEmail,
-        _id: { $ne: req.user._id },
+      normalizedEmail = body.email.trim().toLowerCase();
+      const existingEmail = await isEmailClaimed(normalizedEmail, {
+        excludingRole: req.user.role,
+        excludingUserId: req.user._id,
       });
       if (existingEmail) {
         return res.status(409).json({
@@ -313,7 +321,6 @@ export async function updateMe(req, res, next) {
           message: "Email is already registered.",
         });
       }
-      req.user.email = normalizedEmail;
     }
 
     if (hasFullName) {
@@ -328,7 +335,11 @@ export async function updateMe(req, res, next) {
       req.user.academicLevel = body.academicLevel.trim();
     }
 
-    await req.user.save();
+    if (hasEmail) {
+      await changeUserEmail(req.user, normalizedEmail);
+    } else {
+      await req.user.save();
+    }
 
     return res.status(200).json({
       status: "success",
@@ -442,7 +453,9 @@ export async function changeMyPassword(req, res, next) {
       });
     }
 
-    const user = await User.findById(req.user._id).select("+password");
+    const user = await findUserByRoleAndId(req.user.role, req.user._id, {
+      includePassword: true,
+    });
     if (!user) {
       return res.status(404).json({
         status: "error",

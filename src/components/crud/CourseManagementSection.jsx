@@ -7,17 +7,16 @@ import { apiRequest } from "../../services/api";
 import { getStoredUser, normalizeRole } from "../../utils/auth";
 
 /**
- * Shared course CRUD management tabs for Instructor and Advisor dashboards.
- * Communicates with /api/courses (DELETE restricted to Advisor on backend).
+ * Instructor-only course management backed by the Instructor-scoped course API.
  */
-function CourseManagementSection() {
+function CourseManagementSection({ onRefresh }) {
   const [activeAction, setActiveAction] = useState("list");
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
 
   const userRole = normalizeRole(getStoredUser()?.role);
-  const canDelete = userRole === "Advisor";
+  const canDelete = userRole === "Instructor";
 
   useEffect(() => {
     let active = true;
@@ -58,6 +57,7 @@ function CourseManagementSection() {
       const saved = { ...data.course, hours: data.course.creditHours };
       setCourses((prev) => [saved, ...prev]);
     }
+    if (onRefresh) await onRefresh();
   };
 
   const handleUpdateCourse = async (updatedCourse) => {
@@ -79,6 +79,7 @@ function CourseManagementSection() {
         )
       );
     }
+    if (onRefresh) await onRefresh();
   };
 
   const handleDeleteCourse = async (courseId) => {
@@ -88,6 +89,7 @@ function CourseManagementSection() {
         method: "DELETE",
       });
       setCourses((prev) => prev.filter((course) => course.id !== courseId));
+      if (onRefresh) await onRefresh();
     } catch (err) {
       setStatusError(err.message || "Unable to delete course. Please try again.");
     }

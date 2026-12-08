@@ -1,7 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
   BarChart3,
@@ -10,9 +9,11 @@ import {
   Users,
 } from "lucide-react";
 import { AnalyticsBarChart } from "../components/charts/AcademicCharts";
-import CourseManagementSection from "../components/crud/CourseManagementSection";
 import { apiRequest } from "../services/api";
 import { getStoredUser } from "../utils/auth";
+import {
+  countUniqueKnownStudents,
+} from "../utils/studentReferenceMetrics";
 import "./AdvisorDashboard.css";
 
 const ALERT_STATUS_OPTIONS = ["open", "in_review", "resolved", "dismissed"];
@@ -26,7 +27,9 @@ function AdvisorDashboard() {
     totalStudents: 0,
     studentsAtRisk: 0,
     activeAlerts: 0,
-    averageProgress: 0,
+    unresolvedRecords: 0,
+    unresolvedAlerts: 0,
+    unresolvedByCollection: {},
   });
   const [students, setStudents] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -37,23 +40,23 @@ function AdvisorDashboard() {
   const [error, setError] = useState("");
   const [evaluating, setEvaluating] = useState(false);
 
-  const applyAdvisorData = (overviewData, alertsData) => {
+  const applyAdvisorData = useCallback((overviewData, alertsData) => {
     const studentsList = overviewData?.students || [];
     const alertList = alertsData?.alerts || [];
     const activeAlertsList = alertList.filter(
       (a) => a.status === "open" || a.status === "in_review"
     );
-    const activeRiskIds = new Set(
-      activeAlertsList
-        .map((a) => String(a.student?.id || a.student || ""))
-        .filter(Boolean)
-    );
-
     setSummary({
       totalStudents: overviewData?.totalStudents ?? studentsList.length,
-      studentsAtRisk: activeRiskIds.size,
+      studentsAtRisk: countUniqueKnownStudents(activeAlertsList),
       activeAlerts: activeAlertsList.length,
-      averageProgress: overviewData?.averageProgress ?? 0,
+      unresolvedRecords:
+        overviewData?.unresolvedAcademicRecords?.total ?? 0,
+      unresolvedAlerts: alertList.filter(
+        (alert) => alert.studentReference
+      ).length,
+      unresolvedByCollection:
+        overviewData?.unresolvedAcademicRecords?.byCollection || {},
     });
     setStudents(studentsList);
     setAlerts(alertList);
@@ -67,9 +70,9 @@ function AdvisorDashboard() {
     }
     setAlertDrafts(drafts);
     setError("");
-  };
+  }, []);
 
-  const loadAdvisorData = async () => {
+  const loadAdvisorData = useCallback(async () => {
     try {
       const [overviewData, alertsData] = await Promise.all([
         apiRequest("/api/progress/overview"),
@@ -81,30 +84,24 @@ function AdvisorDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [applyAdvisorData]);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([
-      apiRequest("/api/progress/overview"),
-      apiRequest("/api/alerts"),
-    ])
-      .then(([overviewData, alertsData]) => {
-        if (!active) return;
-        applyAdvisorData(overviewData, alertsData);
-      })
-      .catch((err) => {
-        if (active) {
-          setError(err.message || "Failed to load advisor dashboard data.");
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        void Promise.resolve().then(loadAdvisorData);
+      }
     };
-  }, []);
+
+    void Promise.resolve().then(loadAdvisorData);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadAdvisorData]);
 
   const handleEvaluateAlerts = async () => {
     setEvaluating(true);
@@ -264,13 +261,23 @@ function AdvisorDashboard() {
 
               <div className="advisor-stat-card">
                 <div className="stat-card-top">
-                  <h3>Average Progress</h3>
-                  <span className="stat-icon stat-icon-green">
-                    <Activity size={18} />
+                  <h3>Unresolved Records</h3>
+                  <span className="stat-icon stat-icon-orange">
+                    <ShieldAlert size={18} />
                   </span>
                 </div>
-                <h2>{summary.averageProgress}%</h2>
-                <p>Academic Progress</p>
+                <h2>{summary.unresolvedRecords}</h2>
+                <p>
+                  {summary.unresolvedByCollection.enrollments || 0} enrollments ·{" "}
+                  {summary.unresolvedByCollection.grades || 0} grades ·{" "}
+                  {summary.unresolvedByCollection.attendances || 0} attendance ·{" "}
+                  {summary.unresolvedByCollection.alerts || 0} alerts
+                </p>
+                <p>
+                  {summary.unresolvedAlerts} alert
+                  {summary.unresolvedAlerts === 1 ? "" : "s"} reference a
+                  missing student
+                </p>
               </div>
             </section>
 
@@ -398,6 +405,12 @@ function AdvisorDashboard() {
                       >
                         <div className="advisor-alert-top">
                           <h3>{alert.title}</h3>
+                          <Link
+                            className="advisor-alert-details-link"
+                            to={`/academic-alerts/${alert.id}`}
+                          >
+                            View details <ArrowRight size={14} />
+                          </Link>
                           <span className="advisor-alert-meta">
                             <strong>Status:</strong> {alert.status} |{" "}
                             <strong>Risk:</strong> {alert.riskType} |{" "}
@@ -407,11 +420,16 @@ function AdvisorDashboard() {
 
                         <p>
                           <strong>Student:</strong>{" "}
-                          {alert.student?.fullName || "Student"}{" "}
-                          {alert.student?.studentId
-                            ? `(${alert.student.studentId})`
-                            : ""}
+                          {alert.studentReference
+                            ? `${alert.studentReference.label} (${alert.studentReference.id})`
+                            : alert.student?.fullName || "Student"}
                         </p>
+                        {alert.studentReference && (
+                          <p>
+                            This alert is quarantined and read-only until the
+                            student reference is resolved.
+                          </p>
+                        )}
                         <p>{alert.message}</p>
 
                         {Array.isArray(alert.reasons) &&
@@ -426,6 +444,9 @@ function AdvisorDashboard() {
                         <div className="advisor-alert-controls">
                           <select
                             value={draft.status}
+                            disabled={
+                              alert.studentReference
+                            }
                             onChange={(e) =>
                               setAlertDrafts((prev) => ({
                                 ...prev,
@@ -447,6 +468,9 @@ function AdvisorDashboard() {
                             type="text"
                             placeholder="Advisor notes..."
                             value={draft.advisorNotes}
+                            disabled={
+                              alert.studentReference
+                            }
                             onChange={(e) =>
                               setAlertDrafts((prev) => ({
                                 ...prev,
@@ -461,7 +485,10 @@ function AdvisorDashboard() {
                           <button
                             type="button"
                             onClick={() => handleAlertUpdate(alert.id)}
-                            disabled={savingAlertId === alert.id}
+                            disabled={
+                              savingAlertId === alert.id ||
+                              alert.studentReference
+                            }
                             className="ui-btn-primary"
                           >
                             {savingAlertId === alert.id
@@ -477,11 +504,6 @@ function AdvisorDashboard() {
             </section>
           </>
         )}
-
-        <section className="advisor-section advisor-panel">
-          <h2>Course Management</h2>
-          <CourseManagementSection />
-        </section>
 
         <footer className="advisor-footer">
           Academic Progress System © 2026

@@ -14,6 +14,14 @@ import GradeManagementSection from "../components/crud/GradeManagementSection";
 import AttendanceManagementSection from "../components/crud/AttendanceManagementSection";
 import { apiRequest } from "../services/api";
 import { getStoredUser } from "../utils/auth";
+import {
+  getGradePresentation,
+  getLetterGradeForScore,
+} from "../utils/gradePresentation";
+import {
+  countUniqueKnownStudents,
+  countUnresolvedStudentReferences,
+} from "../utils/studentReferenceMetrics";
 import "./InstructorDashboard.css";
 
 function InstructorDashboard() {
@@ -37,44 +45,66 @@ function InstructorDashboard() {
         apiRequest("/api/attendance"),
       ]);
 
-    setCourses(coursesData?.courses || []);
-    setGrades(gradesData?.grades || []);
-    setEnrollments(enrollmentsData?.enrollments || []);
-    setAttendanceRecords(
-      attendanceData?.records || attendanceData?.attendance || []
-    );
-    setError("");
+    return {
+      coursesData,
+      gradesData,
+      enrollmentsData,
+      attendanceData,
+    };
   }, []);
+
+  const updateInstructorData = useCallback(
+    ({ coursesData, gradesData, enrollmentsData, attendanceData }) => {
+      setCourses(coursesData?.courses || []);
+      setGrades(gradesData?.grades || []);
+      setEnrollments(enrollmentsData?.enrollments || []);
+      setAttendanceRecords(
+        attendanceData?.records || attendanceData?.attendance || []
+      );
+      setError("");
+    },
+    []
+  );
 
   const loadInstructorData = useCallback(async () => {
     try {
-      await fetchInstructorData();
+      const data = await fetchInstructorData();
+      updateInstructorData(data);
     } catch (err) {
       setError(err.message || "Failed to load instructor dashboard data.");
     } finally {
       setLoading(false);
     }
-  }, [fetchInstructorData]);
+  }, [fetchInstructorData, updateInstructorData]);
 
   useEffect(() => {
     let active = true;
-    fetchInstructorData()
-      .catch((err) => {
+    const load = async () => {
+      try {
+        const data = await fetchInstructorData();
+        if (active) updateInstructorData(data);
+      } catch (err) {
         if (active) {
           setError(err.message || "Failed to load instructor dashboard data.");
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+    void load();
     return () => {
       active = false;
     };
-  }, [fetchInstructorData]);
+  }, [fetchInstructorData, updateInstructorData]);
 
-  const uniqueStudents = new Set(
-    grades.map((g) => g.student?.id || g.student).filter(Boolean)
-  ).size;
+  const uniqueStudents = countUniqueKnownStudents(grades);
+  const unresolvedRecords = [
+    ...enrollments,
+    ...grades,
+    ...attendanceRecords,
+  ].filter((record) => record.studentReference);
+  const unresolvedRecordCount =
+    countUnresolvedStudentReferences(unresolvedRecords);
 
   const courseAverageScoreItems = useMemo(() => {
     const grouped = new Map();
@@ -96,7 +126,8 @@ function InstructorDashboard() {
         label: b.label,
         sublabel: `${b.count} graded submission${b.count === 1 ? "" : "s"}`,
         value: avg,
-        color: avg >= 75 ? "#2563EB" : avg >= 60 ? "#3B82F6" : "#F59E0B",
+        color:
+          getGradePresentation(getLetterGradeForScore(avg))?.color || "#64748B",
       };
     });
   }, [grades]);
@@ -190,6 +221,17 @@ function InstructorDashboard() {
                 <h2>{attendanceRecords.length}</h2>
                 <p>Recorded Sessions</p>
               </div>
+
+              <div className="instructor-stat-card">
+                <div className="stat-card-top">
+                  <h3>Unresolved Records</h3>
+                  <span className="stat-icon stat-icon-orange">
+                    <Users size={18} />
+                  </span>
+                </div>
+                <h2>{unresolvedRecordCount}</h2>
+                <p>Missing student references; excluded from student counts</p>
+              </div>
             </section>
 
             {/* Real Analytics Charts */}
@@ -224,6 +266,24 @@ function InstructorDashboard() {
                 />
               </div>
             </section>
+
+            {unresolvedRecords.length > 0 && (
+              <section className="instructor-section instructor-panel">
+                <h2>Unresolved Student References</h2>
+                <p>
+                  These records are preserved but excluded from known-student
+                  counts.
+                </p>
+                <ul>
+                  {unresolvedRecords.map((record) => (
+                    <li key={`${record.id}:${record.studentReference.id}`}>
+                      {record.studentReference.label} (
+                      {record.studentReference.id}) — record {record.id}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             <section className="instructor-section instructor-panel">
               <h2>Courses</h2>
@@ -260,6 +320,7 @@ function InstructorDashboard() {
               <GradeManagementSection
                 grades={grades}
                 enrollments={enrollments}
+                courses={courses}
                 onRefresh={loadInstructorData}
               />
             </section>
@@ -278,7 +339,7 @@ function InstructorDashboard() {
 
         <section className="instructor-section instructor-panel">
           <h2>Course Management</h2>
-          <CourseManagementSection />
+          <CourseManagementSection onRefresh={loadInstructorData} />
         </section>
 
         <footer className="instructor-footer">

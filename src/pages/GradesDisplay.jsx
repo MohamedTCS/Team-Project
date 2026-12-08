@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Award, BarChart3, BookOpen, CheckCircle2 } from "lucide-react";
 import { AnalyticsBarChart } from "../components/charts/AcademicCharts";
 import { apiRequest } from "../services/api";
+import { getGradePresentation } from "../utils/gradePresentation";
 import "./GradesDisplay.css";
 
 function GradesDisplay() {
@@ -53,14 +54,7 @@ function GradesDisplay() {
         label: `${item.course} (${item.code})`,
         sublabel: `Grade: ${item.grade}`,
         value: Number(item.total || 0),
-        color:
-          item.total >= 80
-            ? "#2563EB"
-            : item.total >= 60
-            ? "#3B82F6"
-            : item.total >= 50
-            ? "#F59E0B"
-            : "#EF4444",
+        color: getGradePresentation(item.grade)?.color || "#64748B",
       })),
     [grades]
   );
@@ -157,7 +151,13 @@ function GradesDisplay() {
                         <td>{item.final}</td>
                         <td>{item.total}%</td>
                         <td>
-                          <span className="grade-badge">{item.grade}</span>
+                          <span
+                            className={`grade-badge grade-indicator ${
+                              getGradePresentation(item.grade)?.className || ""
+                            }`}
+                          >
+                            {item.grade}
+                          </span>
                         </td>
                       </tr>
                     ))}

@@ -26,6 +26,11 @@ function AcademicProgress() {
             gpa: data?.averageGpa ?? 0,
             averageProgress: data?.averageProgress ?? 0,
             totalStudents: data?.totalStudents ?? data?.students?.length ?? 0,
+            unresolvedAcademicRecords:
+              data?.unresolvedAcademicRecords ?? {
+                total: 0,
+                records: [],
+              },
             atRiskStudents: 0,
             degreeProgress: null,
           });
@@ -121,7 +126,37 @@ function AcademicProgress() {
                   : progress.completedCourses}
               </h2>
             </div>
+
+            {progress.isOverview && (
+              <div className="progress-card">
+                <div className="progress-card-top">
+                  <h3>Unresolved Academic Records</h3>
+                  <span className="progress-card-icon purple">
+                    <BookCheck size={18} />
+                  </span>
+                </div>
+                <h2>{progress.unresolvedAcademicRecords.total}</h2>
+                <p className="progress-muted-note">
+                  Excluded from known-student metrics.
+                </p>
+              </div>
+            )}
           </div>
+
+          {progress.isOverview &&
+            progress.unresolvedAcademicRecords.records.length > 0 && (
+              <div className="progress-details">
+                <h2>Unresolved Student References</h2>
+                <ul>
+                  {progress.unresolvedAcademicRecords.records.map((record) => (
+                    <li key={`${record.collectionName}:${record.documentId}`}>
+                      Unresolved student ({record.studentReferenceId}) —{" "}
+                      {record.collectionName} record {record.documentId}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
           {!progress.isOverview && (
             <div className="progress-details">

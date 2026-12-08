@@ -20,8 +20,10 @@ import CourseDetails from "./pages/CourseDetails";
 import GradesDisplay from "./pages/GradesDisplay";
 import AttendanceDisplay from "./pages/AttendanceDisplay";
 import AcademicProgress from "./pages/AcademicProgress";
+import AcademicAlerts from "./pages/AcademicAlerts";
 
 import "./App.css";
+import "./styles/gradeColors.css";
 
 function App() {
   const location = useLocation();
@@ -100,6 +102,24 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["Student", "Advisor"]}>
                 <AcademicProgress />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/academic-alerts"
+            element={
+              <ProtectedRoute allowedRoles={["Student", "Advisor"]}>
+                <AcademicAlerts />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/academic-alerts/:alertId"
+            element={
+              <ProtectedRoute allowedRoles={["Student", "Advisor"]}>
+                <AcademicAlerts />
               </ProtectedRoute>
             }
           />
