@@ -48,6 +48,7 @@ function Navbar() {
   const [currentUser, setCurrentUser] = useState(() => getStoredUser());
   const [searchQuery, setSearchQuery] = useState("");
   const [alerts, setAlerts] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -92,13 +93,24 @@ function Navbar() {
       return undefined;
     }
 
-    apiRequest("/api/alerts")
-      .then((data) => {
+    Promise.all([
+      apiRequest("/api/alerts"),
+      role === "Student"
+        ? apiRequest("/api/notifications").catch(() => ({ notifications: [] }))
+        : Promise.resolve({ notifications: [] }),
+    ])
+      .then(([alertsData, notificationsData]) => {
         if (!active) return;
-        setAlerts(getActiveAlertNotifications(data?.alerts || []));
+        setAlerts(getActiveAlertNotifications(alertsData?.alerts || []));
+        setNotifications(
+          (notificationsData?.notifications || []).filter((n) => !n.read)
+        );
       })
       .catch(() => {
-        if (active) setAlerts([]);
+        if (active) {
+          setAlerts([]);
+          setNotifications([]);
+        }
       });
 
     return () => {
@@ -111,6 +123,7 @@ function Navbar() {
     setMenuOpen(false);
     setNotifOpen(false);
     setAlerts([]);
+    setNotifications([]);
     navigate("/login");
   }
 
@@ -165,7 +178,26 @@ function Navbar() {
     .charAt(0)
     .toUpperCase();
   const avatarUrl = resolveAssetUrl(currentUser?.profileImage);
-  const unreadAlertsCount = isLoggedIn ? alerts.length : 0;
+  const combinedNotifications = [
+    ...notifications.map((n) => ({
+      id: `notif-${n.id}`,
+      notificationId: n.id,
+      alertId: n.alert,
+      title: n.title,
+      message: n.message,
+      semester: n.semester,
+      status: n.type === "alert_resolved" ? "resolved" : "dismissed",
+    })),
+    ...alerts.map((a) => ({
+      id: `alert-${a.id}`,
+      alertId: a.id,
+      title: a.title,
+      message: a.message,
+      semester: a.semester,
+      status: a.status || "open",
+    })),
+  ];
+  const unreadAlertsCount = isLoggedIn ? combinedNotifications.length : 0;
 
   return (
     <>
@@ -323,29 +355,42 @@ function Navbar() {
                       <strong>Academic Alerts</strong>
                       <span>{unreadAlertsCount}</span>
                     </div>
-                    {alerts.length === 0 ? (
+                    {combinedNotifications.length === 0 ? (
                       <p className="topbar-notif-empty">
                         No active alerts.
                       </p>
                     ) : (
                       <ul className="topbar-notif-list">
-                        {alerts.slice(0, 4).map((a) => (
-                          <li key={a.id}>
+                        {combinedNotifications.slice(0, 6).map((item) => (
+                          <li key={item.id}>
                             <Link
                               to={
-                                a.id
-                                  ? `/academic-alerts/${a.id}`
+                                item.alertId
+                                  ? `/academic-alerts/${item.alertId}`
                                   : "/academic-alerts"
                               }
-                              onClick={() => setNotifOpen(false)}
+                              onClick={() => {
+                                setNotifOpen(false);
+                                if (item.notificationId) {
+                                  apiRequest(
+                                    `/api/notifications/${item.notificationId}/read`,
+                                    { method: "PATCH" }
+                                  ).catch(() => {});
+                                  setNotifications((prev) =>
+                                    prev.filter(
+                                      (n) => n.id !== item.notificationId
+                                    )
+                                  );
+                                }
+                              }}
                             >
                               <Award size={15} />
                               <div>
-                                <strong>{a.title}</strong>
-                                <span>{a.message}</span>
+                                <strong>{item.title}</strong>
+                                <span>{item.message}</span>
                                 <span className="topbar-notif-meta">
-                                  {a.semester || "All semesters"} ·{" "}
-                                  {a.status || "open"}
+                                  {item.semester || "All semesters"} ·{" "}
+                                  {item.status}
                                 </span>
                               </div>
                             </Link>
@@ -353,7 +398,7 @@ function Navbar() {
                         ))}
                       </ul>
                     )}
-                    {alerts.length > 0 && (
+                    {combinedNotifications.length > 0 && (
                       <Link
                         className="topbar-notif-all"
                         to="/academic-alerts"

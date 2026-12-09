@@ -1,8 +1,4 @@
 import mongoose from "mongoose";
-import {
-  USER_ROLE_MIGRATION_LOCK_ID,
-  USER_ROLE_MIGRATION_STATE_COLLECTION,
-} from "../constants/userRoleMigration.js";
 
 /**
  * Connect to MongoDB using Mongoose.
@@ -15,20 +11,9 @@ async function connectDB(mongoUri = process.env.MONGO_URI, options = {}) {
     return null;
   }
 
-  const { skipUserRoleMigrationLockCheck = false, ...mongooseOptions } = options;
+  const { skipUserRoleMigrationLockCheck: _ignored, ...mongooseOptions } = options;
   try {
     const conn = await mongoose.connect(mongoUri, mongooseOptions);
-    if (!skipUserRoleMigrationLockCheck) {
-      const migrationLock = await conn.connection.db
-        .collection(USER_ROLE_MIGRATION_STATE_COLLECTION)
-        .findOne({ _id: USER_ROLE_MIGRATION_LOCK_ID });
-      if (migrationLock) {
-        await mongoose.disconnect();
-        throw new Error(
-          "User-role migration is in progress; application and seed connections are blocked."
-        );
-      }
-    }
     console.log(`MongoDB connected: ${conn.connection.host}`);
     return conn;
   } catch (error) {

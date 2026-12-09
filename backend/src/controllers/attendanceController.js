@@ -624,7 +624,9 @@ export async function createBulkAttendance(req, res, next) {
       status: "success",
       message: "Bulk attendance recorded successfully.",
       count: finalRecords.length,
-      records: await Promise.all(finalRecords.map(formatAttendanceResponse)),
+      records: await Promise.all(
+        finalRecords.map((record) => formatAttendanceResponse(record))
+      ),
     });
   } catch (error) {
     return next(error);
@@ -732,7 +734,9 @@ export async function getAttendance(req, res, next) {
       count: records.length,
       summary: computeAttendanceSummary(records),
       byCourse: computeByCourseBreakdown(records),
-      records: await Promise.all(records.map(formatAttendanceResponse)),
+      records: await Promise.all(
+        records.map((record) => formatAttendanceResponse(record))
+      ),
     });
   } catch (error) {
     return next(error);

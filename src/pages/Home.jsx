@@ -300,6 +300,14 @@ function Home() {
             <Link to="/register">Register</Link>
           </nav>
         </div>
+        <div className="home-footer-requests">
+          <strong>Instructor &amp; Advisor Account Requests</strong>
+          <p>
+            Want to create an Instructor or Advisor account? Contact the
+            Administrator:{" "}
+            <a href="mailto:samkafishy@gmail.com">samkafishy@gmail.com</a>
+          </p>
+        </div>
         <div className="home-footer-bottom">
           <span>Academic Progress Portal</span>
           <span>© {new Date().getFullYear()} Academic Progress</span>

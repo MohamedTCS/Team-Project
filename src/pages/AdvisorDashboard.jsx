@@ -59,10 +59,10 @@ function AdvisorDashboard() {
         overviewData?.unresolvedAcademicRecords?.byCollection || {},
     });
     setStudents(studentsList);
-    setAlerts(alertList);
+    setAlerts(activeAlertsList);
 
     const drafts = {};
-    for (const a of alertList) {
+    for (const a of activeAlertsList) {
       drafts[a.id] = {
         status: a.status || "open",
         advisorNotes: a.advisorNotes || "",
@@ -132,7 +132,17 @@ function AdvisorDashboard() {
           advisorNotes: draft.advisorNotes,
         }),
       });
-      setAlertMessage("Alert updated successfully.");
+      if (draft.status === "resolved") {
+        setAlertMessage(
+          "Alert marked as resolved, removed from active alerts, and student notified."
+        );
+      } else if (draft.status === "dismissed") {
+        setAlertMessage(
+          "Alert marked as dismissed, removed from active alerts, and student notified."
+        );
+      } else {
+        setAlertMessage("Alert updated successfully.");
+      }
       await loadAdvisorData();
     } catch (err) {
       setError(err.message || "Failed to update alert.");

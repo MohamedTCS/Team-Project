@@ -161,14 +161,19 @@ function StudentDashboard() {
   const [courses, setCourses] = useState([]);
   const [rawProgressCourses, setRawProgressCourses] = useState([]);
   const [alerts, setAlerts] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const [termFilter, setTermFilter] = useState("4");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([apiRequest("/api/progress/me"), apiRequest("/api/alerts")])
-      .then(([progressData, alertsData]) => {
+    Promise.all([
+      apiRequest("/api/progress/me"),
+      apiRequest("/api/alerts"),
+      apiRequest("/api/notifications").catch(() => ({ notifications: [] })),
+    ])
+      .then(([progressData, alertsData, notificationsData]) => {
         if (!active) return;
         const summary = progressData?.summary || {};
         const studentInfo = progressData?.student || {};
@@ -211,6 +216,7 @@ function StudentDashboard() {
             createdAt: a.createdAt,
           }))
         );
+        setNotifications(notificationsData?.notifications || []);
         setError("");
       })
       .catch((err) => {
@@ -533,7 +539,7 @@ function StudentDashboard() {
                   </Link>
                 </div>
 
-                {alerts.length === 0 ? (
+                {alerts.length === 0 && notifications.length === 0 ? (
                   <div className="announcement-empty-wrap">
                     <div className="announcement-row">
                       <span className="announcement-badge success">
@@ -550,6 +556,33 @@ function StudentDashboard() {
                   </div>
                 ) : (
                   <div className="announcements-list">
+                    {notifications.map((notif) => (
+                      <Link
+                        className="announcement-row announcement-link"
+                        key={`notif-${notif.id}`}
+                        to={
+                          notif.alert
+                            ? `/academic-alerts/${notif.alert}`
+                            : "/academic-alerts"
+                        }
+                        aria-label={`View details for ${notif.title}`}
+                      >
+                        <span className="announcement-badge success">
+                          <CheckCircle2 size={17} />
+                        </span>
+                        <div className="announcement-body">
+                          <div className="announcement-top">
+                            <strong>{notif.title}</strong>
+                            <span>
+                              {[notif.semester, formatShortDate(notif.createdAt)]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          </div>
+                          <p>{notif.message}</p>
+                        </div>
+                      </Link>
+                    ))}
                     {alerts.map((alert) => (
                       <Link
                         className="announcement-row announcement-link"

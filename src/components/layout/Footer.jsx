@@ -24,8 +24,8 @@ function Footer() {
 
         <div className="footer-section">
           <h3>Contact Us</h3>
-          <p>Email: support@academicportal.com</p>
-          <p>Phone: +20 100 000 0000</p>
+          <p>Email: elnashar.mamo@gmail.com</p>
+          <p>Phone: +20 11 0096 1036</p>
         </div>
 
       </div>

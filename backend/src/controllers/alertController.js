@@ -7,6 +7,7 @@ import Alert, {
   RISK_TYPES,
 } from "../models/Alert.js";
 import Advisor from "../models/Advisor.js";
+import Notification from "../models/Notification.js";
 import {
   buildRiskFactorDetails,
   evaluateAllStudentsRisk,
@@ -267,7 +268,9 @@ export async function getAlerts(req, res, next) {
     return res.status(200).json({
       status: "success",
       count: alerts.length,
-      alerts: await Promise.all(alerts.map(formatAlertResponse)),
+      alerts: await Promise.all(
+        alerts.map((alert) => formatAlertResponse(alert))
+      ),
     });
   } catch (error) {
     return next(error);
@@ -552,10 +555,38 @@ export async function updateAlert(req, res, next) {
       .populate("reviewedBy", ADVISOR_SELECT)
       .populate("actions.recordedBy", ADVISOR_SELECT);
 
+    let notification = null;
+    if (
+      hasStatus &&
+      (body.status === "resolved" || body.status === "dismissed") &&
+      existingAlert.status !== body.status
+    ) {
+      const recipientId = getId(updated?.student);
+      if (recipientId && mongoose.isValidObjectId(recipientId)) {
+        const isResolved = body.status === "resolved";
+        const advisorName = req.user?.fullName || "your academic advisor";
+        const noteSuffix = updated.advisorNotes
+          ? ` Advisor notes: ${updated.advisorNotes}`
+          : "";
+        notification = await Notification.create({
+          recipient: recipientId,
+          type: isResolved ? "alert_resolved" : "alert_dismissed",
+          title: isResolved
+            ? "Academic Alert Resolved"
+            : "Academic Alert Dismissed",
+          message: `Your academic alert "${updated.title}" for ${updated.semester} has been ${body.status} by ${advisorName}.${noteSuffix}`,
+          alert: updated._id,
+          semester: updated.semester,
+          createdBy: req.user._id,
+        });
+      }
+    }
+
     return res.status(200).json({
       status: "success",
       message: "Alert updated successfully.",
       alert: await formatAlertResponse(updated),
+      ...(notification ? { notification } : {}),
     });
   } catch (error) {
     if (error.code === 11000) {

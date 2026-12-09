@@ -2,6 +2,8 @@ import { useState } from "react";
 import { apiRequest } from "../../services/api";
 import {
   getActiveCourseEnrollments,
+  getCourseEnrollments,
+  getCourseId,
   getUnrecordedCourseEnrollments,
   hasAttendanceForEnrollmentOnDate,
 } from "../../utils/instructorRecordFilters";
@@ -38,6 +40,17 @@ function AttendanceManagementSection({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [showStudents, setShowStudents] = useState(false);
+
+  const selectedCourseId = mode === "single" ? singleCourseId : bulkCourseId;
+  const courseStudents = getCourseEnrollments(enrollments, selectedCourseId);
+  const displayedAttendanceRecords = selectedCourseId
+    ? attendanceRecords.filter(
+        (rec) =>
+          getCourseId(rec) === String(selectedCourseId) &&
+          rec.studentReference?.status !== "quarantined"
+      )
+    : [];
 
   const singleEnrollments = getActiveCourseEnrollments(
     enrollments,
@@ -368,40 +381,59 @@ function AttendanceManagementSection({
         </form>
       )}
 
-      {attendanceRecords.length === 0 ? (
-        <div className="ui-empty-state">No attendance records found.</div>
-      ) : (
-        <div className="instructor-table-wrapper">
-          <table className="instructor-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Course</th>
-                <th>Date</th>
-                <th>Status</th>
-                <th>Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {attendanceRecords.map((rec) => (
-                <tr key={rec.id}>
-                  <td>
-                    {rec.studentReference
-                      ? `${rec.studentReference.label} (${rec.studentReference.id})`
-                      : rec.student?.fullName || "Student"}
-                  </td>
-                  <td>{rec.course?.name || "Course"}</td>
-                  <td>
-                    {rec.date ? String(rec.date).slice(0, 10) : "-"}
-                  </td>
-                  <td>{rec.status}</td>
-                  <td>{rec.notes || "-"}</td>
+      <div className="mgmt-actions-row" style={{ marginBottom: "16px" }}>
+        <button
+          type="button"
+          className="ui-btn-secondary"
+          aria-expanded={showStudents}
+          onClick={() => setShowStudents((prev) => !prev)}
+        >
+          {showStudents ? "Hide Students" : "View Students"}
+        </button>
+      </div>
+
+      {showStudents &&
+        (!selectedCourseId ? (
+          <div className="ui-empty-state">
+            Select a course to view its enrolled students.
+          </div>
+        ) : courseStudents.length === 0 ? (
+          <div className="ui-empty-state">
+            No enrolled students found for this course.
+          </div>
+        ) : (
+          <div className="instructor-table-wrapper">
+            <table className="instructor-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Student ID</th>
+                  <th>Semester</th>
+                  <th>Enrollment Status</th>
+                  <th>Recorded Sessions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {courseStudents.map((enr) => {
+                  const studentRecords = displayedAttendanceRecords.filter(
+                    (rec) =>
+                      String(rec.enrollment?.id ?? rec.enrollment?._id ?? rec.enrollment) ===
+                      String(enr.id)
+                  );
+                  return (
+                    <tr key={enr.id}>
+                      <td>{enr.student?.fullName || "Student"}</td>
+                      <td>{enr.student?.studentId || "-"}</td>
+                      <td>{enr.semester || "-"}</td>
+                      <td>{enr.status}</td>
+                      <td>{studentRecords.length}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ))}
     </div>
   );
 }

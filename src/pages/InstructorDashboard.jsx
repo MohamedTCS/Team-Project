@@ -102,7 +102,11 @@ function InstructorDashboard() {
     ...enrollments,
     ...grades,
     ...attendanceRecords,
-  ].filter((record) => record.studentReference);
+  ].filter(
+    (record) =>
+      record.studentReference &&
+      record.studentReference.status !== "quarantined"
+  );
   const unresolvedRecordCount =
     countUnresolvedStudentReferences(unresolvedRecords);
 
@@ -222,16 +226,18 @@ function InstructorDashboard() {
                 <p>Recorded Sessions</p>
               </div>
 
-              <div className="instructor-stat-card">
-                <div className="stat-card-top">
-                  <h3>Unresolved Records</h3>
-                  <span className="stat-icon stat-icon-orange">
-                    <Users size={18} />
-                  </span>
+              {unresolvedRecordCount > 0 && (
+                <div className="instructor-stat-card">
+                  <div className="stat-card-top">
+                    <h3>Unresolved Records</h3>
+                    <span className="stat-icon stat-icon-orange">
+                      <Users size={18} />
+                    </span>
+                  </div>
+                  <h2>{unresolvedRecordCount}</h2>
+                  <p>Missing student references; excluded from student counts</p>
                 </div>
-                <h2>{unresolvedRecordCount}</h2>
-                <p>Missing student references; excluded from student counts</p>
-              </div>
+              )}
             </section>
 
             {/* Real Analytics Charts */}

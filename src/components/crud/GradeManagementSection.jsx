@@ -58,7 +58,11 @@ function GradeManagementSection({
     courseId
   );
   const displayedGrades = courseId
-    ? grades.filter((grade) => getCourseId(grade) === String(courseId))
+    ? grades.filter(
+        (grade) =>
+          getCourseId(grade) === String(courseId) &&
+          grade.studentReference?.status !== "quarantined"
+      )
     : [];
 
   const validateScores = (a, m, f) => {

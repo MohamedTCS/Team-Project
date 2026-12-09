@@ -2,10 +2,6 @@ import cors from "cors";
 import express from "express";
 import mongoose from "mongoose";
 import { ROLES } from "./constants/roles.js";
-import {
-  USER_ROLE_MIGRATION_LOCK_ID,
-  USER_ROLE_MIGRATION_STATE_COLLECTION,
-} from "./constants/userRoleMigration.js";
 import { PROFILE_UPLOADS_DIR } from "./middleware/uploadMiddleware.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import advisingPlanRoutes from "./routes/advisingPlanRoutes.js";
@@ -15,6 +11,7 @@ import authRoutes from "./routes/authRoutes.js";
 import courseRoutes from "./routes/courseRoutes.js";
 import enrollmentRoutes from "./routes/enrollmentRoutes.js";
 import gradeRoutes from "./routes/gradeRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import progressRoutes from "./routes/progressRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 
@@ -60,26 +57,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/api", async (_req, res, next) => {
-  const db = mongoose.connection.db;
-  if (!db) return next();
-
-  try {
-    const migrationLock = await db
-      .collection(USER_ROLE_MIGRATION_STATE_COLLECTION)
-      .findOne({ _id: USER_ROLE_MIGRATION_LOCK_ID });
-    if (migrationLock) {
-      return res.status(503).json({
-        status: "error",
-        message: "The service is temporarily unavailable during database migration.",
-      });
-    }
-    return next();
-  } catch (error) {
-    return next(error);
-  }
-});
-
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/courses", courseRoutes);
@@ -88,6 +65,7 @@ app.use("/api/grades", gradeRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/progress", progressRoutes);
 app.use("/api/alerts", alertRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.use("/api/advising-plan", advisingPlanRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin", adminRoutes);

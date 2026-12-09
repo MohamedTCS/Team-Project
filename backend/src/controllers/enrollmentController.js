@@ -341,7 +341,9 @@ export async function getEnrollments(req, res, next) {
     return res.status(200).json({
       status: "success",
       count: enrollments.length,
-      enrollments: await Promise.all(enrollments.map(formatEnrollmentResponse)),
+      enrollments: await Promise.all(
+        enrollments.map((enrollment) => formatEnrollmentResponse(enrollment))
+      ),
     });
   } catch (error) {
     return next(error);

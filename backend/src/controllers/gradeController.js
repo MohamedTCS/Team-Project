@@ -428,7 +428,9 @@ export async function getGrades(req, res, next) {
       status: "success",
       count: grades.length,
       summary: computeGradesSummary(grades),
-      grades: await Promise.all(grades.map(formatGradeResponse)),
+      grades: await Promise.all(
+        grades.map((grade) => formatGradeResponse(grade))
+      ),
     });
   } catch (error) {
     return next(error);
