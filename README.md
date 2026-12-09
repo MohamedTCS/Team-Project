@@ -1,16 +1,46 @@
-# React + Vite
+# Academic Progress and Early Warning System
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A web-based application designed to help students and instructors keep track of academic performance and progress.
 
-Currently, two official plugins are available:
+The system allows students to view their courses, grades, and attendance records. Instructors can manage course information and record student grades and attendance. Advisors can monitor student progress and receive alerts when a student may need academic support.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Student, Instructor, Advisor, and Admin accounts.
+- User registration and login.
+- Course and enrollment management.
+- Grade and attendance tracking.
+- Student academic progress overview.
+- Early warning alerts for students who may be at academic risk.
+- Advisor dashboard for monitoring student performance.
+- Admin dashboard for managing users and staff.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Technologies Used
 
-## Expanding the ESLint configuration
+- React
+- Vite
+- Node.js
+- Express.js
+- MongoDB
+- CSS
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Running the Project
+
+### Frontend
+
+```bash
+npm install
+npm run dev
+```
+
+### Backend
+
+Open the backend folder and run:
+
+```bash
+npm install
+cd backend
+npm run dev
+```
+
+Make sure the database connection and environment variables are configured before starting the backend.
